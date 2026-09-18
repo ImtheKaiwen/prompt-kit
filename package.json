@@ -1,6 +1,6 @@
 {
   "name": "prompt-sidecar",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "description": "Desktop prompt manager for developers",
   "author": "Kaiwen",
   "private": true,
@@ -55,7 +55,8 @@
       "provider": "github",
       "owner": "ImtheKaiwen",
       "repo": "promt-sidecar",
-      "private": true
+      "private": true,
+      "releaseType": "release"
     }
   },
   "dependencies": {
