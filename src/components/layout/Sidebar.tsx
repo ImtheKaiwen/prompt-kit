@@ -4,8 +4,8 @@ import { useProjectStore } from '../../stores/projectStore'
 import { Project } from '../../types/project'
 import { cn } from '../../lib/utils'
 
-import logoBlack from '../../public/logo/kaiwen-logo-transparent.png'
-import logoWhite from '../../public/logo/kaiwen-logo-transparent-white.png'
+import logoBlack from '../../public/logo/prompt-sidecar-logo-black-transparent.png'
+import logoWhite from '../../public/logo/prompt-sidecar-logo-white-transparent.png'
 
 interface SidebarProps {
   onOpenSettings: () => void

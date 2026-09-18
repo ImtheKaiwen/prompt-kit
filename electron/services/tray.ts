@@ -20,14 +20,15 @@ export function initTray(): void {
 
   // Tray icon path (prefer transparent white for Windows / dark trays)
   const trayCandidates = [
+    path.join(app.getAppPath(), 'dist/logo/prompt-sidecar-logo-white-transparent.png'),
+    path.join(app.getAppPath(), 'dist/logo/prompt-sidecar-logo-black-transparent.png'),
+    path.join(app.getAppPath(), 'public/logo/prompt-sidecar-logo-white-transparent.png'),
+    path.join(app.getAppPath(), 'public/logo/prompt-sidecar-logo-black-transparent.png'),
+    path.join(__dirname, '../dist/logo/prompt-sidecar-logo-white-transparent.png'),
+    path.join(__dirname, '../dist/logo/prompt-sidecar-logo-black-transparent.png'),
+    path.join(process.resourcesPath, 'dist/logo/prompt-sidecar-logo-white-transparent.png'),
+    path.join(process.resourcesPath, 'public/logo/prompt-sidecar-logo-white-transparent.png'),
     path.join(app.getAppPath(), 'dist/logo/kaiwen-logo-transparent-white.png'),
-    path.join(app.getAppPath(), 'dist/logo/kaiwen-logo-transparent.png'),
-    path.join(app.getAppPath(), 'public/logo/kaiwen-logo-transparent-white.png'),
-    path.join(app.getAppPath(), 'public/logo/kaiwen-logo-transparent.png'),
-    path.join(__dirname, '../dist/logo/kaiwen-logo-transparent-white.png'),
-    path.join(__dirname, '../dist/logo/kaiwen-logo-transparent.png'),
-    path.join(process.resourcesPath, 'dist/logo/kaiwen-logo-transparent-white.png'),
-    path.join(process.resourcesPath, 'public/logo/kaiwen-logo-transparent-white.png'),
   ]
   const iconPath = trayCandidates.find((p) => fs.existsSync(p)) || trayCandidates[0]
 

@@ -1,6 +1,6 @@
 {
   "name": "prompt-sidecar",
-  "version": "0.1.9",
+  "version": "0.1.10",
   "description": "Desktop prompt manager for developers",
   "author": "Kaiwen",
   "private": true,
@@ -43,7 +43,7 @@
           ]
         }
       ],
-      "icon": "public/logo/kaiwen-logo-transparent.png"
+      "icon": "public/logo/prompt-sidecar-logo-black-transparent.png"
     },
     "nsis": {
       "oneClick": false,

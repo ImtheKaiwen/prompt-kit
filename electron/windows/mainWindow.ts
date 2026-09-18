@@ -72,12 +72,14 @@ export function createMainWindow(): BrowserWindow {
 
   // Window icon path
   const iconCandidates = [
+    path.join(app.getAppPath(), 'dist/logo/prompt-sidecar-logo-black-transparent.png'),
+    path.join(app.getAppPath(), 'public/logo/prompt-sidecar-logo-black-transparent.png'),
+    path.join(__dirname, '../dist/logo/prompt-sidecar-logo-black-transparent.png'),
+    path.join(__dirname, '../public/logo/prompt-sidecar-logo-black-transparent.png'),
+    path.join(process.resourcesPath, 'dist/logo/prompt-sidecar-logo-black-transparent.png'),
+    path.join(process.resourcesPath, 'public/logo/prompt-sidecar-logo-black-transparent.png'),
     path.join(app.getAppPath(), 'dist/logo/kaiwen-logo-transparent.png'),
     path.join(app.getAppPath(), 'public/logo/kaiwen-logo-transparent.png'),
-    path.join(__dirname, '../dist/logo/kaiwen-logo-transparent.png'),
-    path.join(__dirname, '../public/logo/kaiwen-logo-transparent.png'),
-    path.join(process.resourcesPath, 'dist/logo/kaiwen-logo-transparent.png'),
-    path.join(process.resourcesPath, 'public/logo/kaiwen-logo-transparent.png'),
   ]
   const iconPath = iconCandidates.find((p) => fs.existsSync(p))
 

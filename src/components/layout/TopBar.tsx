@@ -13,8 +13,8 @@ import {
   ArrowDownCircle,
   RotateCw,
 } from 'lucide-react'
-import logoBlack from '../../public/logo/kaiwen-logo-transparent.png'
-import logoWhite from '../../public/logo/kaiwen-logo-transparent-white.png'
+import logoBlack from '../../public/logo/prompt-sidecar-logo-black-transparent.png'
+import logoWhite from '../../public/logo/prompt-sidecar-logo-white-transparent.png'
 import { useUIStore } from '../../stores/uiStore'
 import { IconButton } from '../common/IconButton'
 import { cn } from '../../lib/utils'

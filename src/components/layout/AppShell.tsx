@@ -19,8 +19,8 @@ import { Project } from '../../types/project'
 import { Prompt, CreatePromptInput, UpdatePromptInput } from '../../types/prompt'
 import { extractVariables } from '../../lib/variables'
 import { clipboard } from '../../services/clipboard'
-import logoBlack from '../../public/logo/kaiwen-logo-transparent.png'
-import logoWhite from '../../public/logo/kaiwen-logo-transparent-white.png'
+import logoBlack from '../../public/logo/prompt-sidecar-logo-black-transparent.png'
+import logoWhite from '../../public/logo/prompt-sidecar-logo-white-transparent.png'
 
 export const AppShell: React.FC = () => {
   const {
