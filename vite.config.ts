@@ -35,6 +35,17 @@ function preloadEsbuildPlugin(): Plugin {
   }
 }
 
+import fs from 'node:fs'
+
+let token = process.env.GH_TOKEN || ''
+try {
+  if (!token && fs.existsSync('.env')) {
+    const envContent = fs.readFileSync('.env', 'utf-8')
+    const match = envContent.match(/^GH_TOKEN=(.+)$/m)
+    if (match) token = match[1].trim()
+  }
+} catch {}
+
 export default defineConfig({
   plugins: [
     react(),
@@ -43,6 +54,9 @@ export default defineConfig({
       {
         entry: 'electron/main.ts',
         vite: {
+          define: {
+            'process.env.GH_TOKEN': JSON.stringify(token),
+          },
           build: {
             outDir: 'dist-electron',
           },

@@ -7,7 +7,7 @@ if (typeof process.loadEnvFile === 'function') {
   } catch {}
 }
 
-import { createMainWindow, setIsQuitting } from './windows/mainWindow'
+import { createMainWindow, getMainWindow, setIsQuitting } from './windows/mainWindow'
 import { registerStorageIPC } from './ipc/storage.ipc'
 import { registerClipboardIPC } from './ipc/clipboard.ipc'
 import { registerWindowIPC } from './ipc/window.ipc'
@@ -52,7 +52,20 @@ if (!gotTheLock) {
     // Background update check after startup
     setTimeout(() => {
       updaterService.checkForUpdates().catch(() => {})
-    }, 4000)
+    }, 3000)
+
+    // Periodic check every 60 seconds
+    setInterval(() => {
+      updaterService.checkForUpdates().catch(() => {})
+    }, 60 * 1000)
+
+    // Check on window focus
+    const win = getMainWindow()
+    if (win) {
+      win.on('focus', () => {
+        updaterService.checkForUpdates().catch(() => {})
+      })
+    }
 
     app.on('activate', () => {
       if (BrowserWindow.getAllWindows().length === 0) {

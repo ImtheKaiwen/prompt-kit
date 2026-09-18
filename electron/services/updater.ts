@@ -52,13 +52,21 @@ export class UpdaterService {
     return false
   }
 
-  public async checkForUpdates(): Promise<UpdateInfo> {
+  private lastCheckedAt = 0
+
+  public async checkForUpdates(force = false): Promise<UpdateInfo> {
+    const now = Date.now()
+    if (!force && now - this.lastCheckedAt < 20000 && this.currentStatus.status !== 'idle') {
+      return this.currentStatus
+    }
+    this.lastCheckedAt = now
+
     const currentVersion = app.getVersion() || '0.1.0'
     this.setStatus({ status: 'checking', currentVersion, error: undefined })
 
     // Hardcoded repository for seamless automatic updates
     const repoSlug = 'ImtheKaiwen/promt-sidecar'
-    const apiUrl = `https://api.github.com/repos/${repoSlug}/releases/latest`
+    const apiUrl = `https://api.github.com/repos/${repoSlug}/releases`
     const githubToken =
       process.env.GH_TOKEN ||
       process.env.VITE_GITHUB_TOKEN ||
@@ -106,7 +114,15 @@ export class UpdaterService {
             }
 
             try {
-              const release = JSON.parse(data)
+              const parsed = JSON.parse(data)
+              const releases = Array.isArray(parsed) ? parsed : [parsed]
+              const release = releases[0]
+
+              if (!release) {
+                this.setStatus({ status: 'not-available' })
+                return resolve(this.currentStatus)
+              }
+
               const tagName = release.tag_name || release.name || ''
               const isNewer = this.isNewerVersion(tagName, currentVersion)
 
@@ -119,7 +135,10 @@ export class UpdaterService {
                     )
                   : null
 
-                const downloadUrl = asset ? asset.browser_download_url : release.html_url
+                // For private repos, asset.url with octet-stream header downloads the binary
+                const downloadUrl = asset
+                  ? (githubToken ? asset.url || asset.browser_download_url : asset.browser_download_url)
+                  : release.html_url
 
                 this.setStatus({
                   status: 'available',
@@ -172,7 +191,7 @@ export class UpdaterService {
     }
 
     // If it's a web page URL instead of a direct file asset, open in browser
-    if (!downloadUrl.endsWith('.exe') && !downloadUrl.endsWith('.zip') && !downloadUrl.endsWith('.msi')) {
+    if (!downloadUrl.includes('/assets/') && !downloadUrl.endsWith('.exe') && !downloadUrl.endsWith('.zip') && !downloadUrl.endsWith('.msi')) {
       await shell.openExternal(downloadUrl)
       return { success: true }
     }
@@ -180,20 +199,26 @@ export class UpdaterService {
     this.setStatus({ status: 'downloading', downloadProgress: 0 })
 
     const tempDir = os.tmpdir()
-    const fileName = path.basename(new URL(downloadUrl).pathname) || 'prompt-sidecar-update.exe'
+    const fileName = 'prompt-sidecar-setup-update.exe'
     const targetPath = path.join(tempDir, fileName)
 
     return new Promise((resolve) => {
       const file = fs.createWriteStream(targetPath)
-      const githubToken = storageService.get<string>('settings.githubToken', '')
+      const githubToken =
+        process.env.GH_TOKEN ||
+        process.env.VITE_GITHUB_TOKEN ||
+        storageService.get<string>('settings.githubToken', '')
 
       const downloadFile = (urlStr: string) => {
         const url = new URL(urlStr)
+        const isGithub = url.hostname.includes('github.com')
         const headers: Record<string, string> = {
           'User-Agent': 'Prompt-Sidecar-App',
           Accept: 'application/octet-stream',
         }
-        if (githubToken && githubToken.trim()) {
+
+        // Only attach Authorization header to github.com, NOT when redirected to Amazon S3
+        if (isGithub && githubToken && githubToken.trim()) {
           headers['Authorization'] = `Bearer ${githubToken.trim()}`
         }
 
