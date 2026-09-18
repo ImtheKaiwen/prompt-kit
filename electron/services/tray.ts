@@ -1,0 +1,102 @@
+import { Tray, Menu, app, nativeImage } from 'electron'
+import path from 'node:path'
+import fs from 'node:fs'
+import {
+  getMainWindow,
+  setIsQuitting,
+  toggleCompactMode,
+  getIsCompact,
+  triggerFocusSearch,
+} from '../windows/mainWindow'
+
+let tray: Tray | null = null
+
+export function getTray(): Tray | null {
+  return tray
+}
+
+export function initTray(): void {
+  if (tray) return
+
+  // Tray icon path (prefer transparent white for Windows / dark trays)
+  let iconPath = path.join(app.getAppPath(), 'public/logo/kaiwen-logo-transparent-white.png')
+  if (!fs.existsSync(iconPath)) {
+    iconPath = path.join(app.getAppPath(), 'public/logo/kaiwen-logo-transparent.png')
+  }
+
+  let trayImage = nativeImage.createFromPath(iconPath)
+  // Resize to standard tray size
+  trayImage = trayImage.resize({ width: 16, height: 16 })
+
+  tray = new Tray(trayImage)
+  tray.setToolTip('Prompt Sidecar (Ctrl + Shift + P)')
+
+  const updateContextMenu = () => {
+    const win = getMainWindow()
+    const isAlwaysOnTop = win ? win.isAlwaysOnTop() : false
+
+    const contextMenu = Menu.buildFromTemplate([
+      {
+        label: 'Open Prompt Sidecar',
+        click: () => {
+          triggerFocusSearch()
+        },
+      },
+      {
+        label: 'Compact Mode',
+        type: 'checkbox',
+        checked: getIsCompact(),
+        click: () => {
+          toggleCompactMode()
+          updateContextMenu()
+        },
+      },
+      {
+        label: 'Always On Top',
+        type: 'checkbox',
+        checked: isAlwaysOnTop,
+        click: () => {
+          if (win) {
+            win.setAlwaysOnTop(!isAlwaysOnTop)
+            win.webContents.send('window:always-on-top-changed', !isAlwaysOnTop)
+            updateContextMenu()
+          }
+        },
+      },
+      { type: 'separator' },
+      {
+        label: 'Quit Prompt Sidecar',
+        click: () => {
+          setIsQuitting(true)
+          app.quit()
+        },
+      },
+    ])
+
+    tray?.setContextMenu(contextMenu)
+  }
+
+  updateContextMenu()
+
+  tray.on('click', () => {
+    const win = getMainWindow()
+    if (!win) return
+
+    if (win.isVisible()) {
+      if (win.isFocused()) {
+        win.hide()
+      } else {
+        win.focus()
+      }
+    } else {
+      triggerFocusSearch()
+    }
+  })
+}
+
+export function destroyTray(): void {
+  if (tray) {
+    tray.destroy()
+    tray = null
+  }
+}

@@ -1,0 +1,78 @@
+import { app, BrowserWindow } from 'electron'
+
+// Load .env if present (Native Node 20.6+)
+if (typeof process.loadEnvFile === 'function') {
+  try {
+    process.loadEnvFile()
+  } catch {}
+}
+
+import { createMainWindow, setIsQuitting } from './windows/mainWindow'
+import { registerStorageIPC } from './ipc/storage.ipc'
+import { registerClipboardIPC } from './ipc/clipboard.ipc'
+import { registerWindowIPC } from './ipc/window.ipc'
+import { registerIOIPC } from './ipc/io.ipc'
+import { registerUpdaterIPC } from './ipc/updater.ipc'
+import { registerStartupIPC } from './ipc/startup.ipc'
+import { initTray, destroyTray } from './services/tray'
+import { registerGlobalShortcuts, unregisterGlobalShortcuts } from './services/shortcuts'
+import { updaterService } from './services/updater'
+
+// Register all IPC handlers
+function registerAllIPC(): void {
+  registerStorageIPC()
+  registerClipboardIPC()
+  registerWindowIPC()
+  registerIOIPC()
+  registerUpdaterIPC()
+  registerStartupIPC()
+}
+
+// Enforce single instance lock
+const gotTheLock = app.requestSingleInstanceLock()
+if (!gotTheLock) {
+  app.quit()
+} else {
+  app.on('second-instance', () => {
+    const wins = BrowserWindow.getAllWindows()
+    if (wins.length > 0) {
+      const win = wins[0]
+      if (win.isMinimized()) win.restore()
+      if (!win.isVisible()) win.show()
+      win.focus()
+    }
+  })
+
+  app.whenReady().then(() => {
+    registerAllIPC()
+    createMainWindow()
+    initTray()
+    registerGlobalShortcuts()
+
+    // Background update check after startup
+    setTimeout(() => {
+      updaterService.checkForUpdates().catch(() => {})
+    }, 4000)
+
+    app.on('activate', () => {
+      if (BrowserWindow.getAllWindows().length === 0) {
+        createMainWindow()
+      }
+    })
+  })
+
+  app.on('will-quit', () => {
+    unregisterGlobalShortcuts()
+    destroyTray()
+  })
+
+  app.on('before-quit', () => {
+    setIsQuitting(true)
+  })
+
+  app.on('window-all-closed', () => {
+    if (process.platform !== 'darwin') {
+      app.quit()
+    }
+  })
+}

@@ -1,0 +1,82 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --background: #ffffff;
+  --surface: #f7f7f7;
+  --surface-hover: #f2f2f2;
+
+  --text-primary: #111111;
+  --text-secondary: #666666;
+  --text-muted: #8c8c8c;
+
+  --border: #e8e8e8;
+  --border-strong: #d8d8d8;
+
+  --accent: #111111;
+}
+
+.dark {
+  --background: #171717;
+  --surface: #212121;
+  --surface-hover: #2a2a2a;
+
+  --text-primary: #f5f5f5;
+  --text-secondary: #b4b4b4;
+  --text-muted: #888888;
+
+  --border: #303030;
+  --border-strong: #404040;
+
+  --accent: #ffffff;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  background-color: var(--background);
+  color: var(--text-primary);
+  margin: 0;
+  padding: 0;
+  user-select: none;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Electron titlebar drag utility */
+.app-drag-region {
+  -webkit-app-region: drag;
+}
+
+.app-no-drag,
+.app-no-drag *,
+button,
+button *,
+input,
+select,
+textarea {
+  -webkit-app-region: no-drag;
+}
+
+/* Minimal subtle scrollbar */
+::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--border);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--border-strong);
+}

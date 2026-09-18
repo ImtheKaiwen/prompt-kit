@@ -1,0 +1,81 @@
+export interface ElectronStorageAPI {
+  get<T = unknown>(key: string, defaultValue?: T): Promise<T>
+  set(key: string, value: unknown): Promise<void>
+  delete(key: string): Promise<void>
+  has(key: string): Promise<boolean>
+  clear(): Promise<void>
+}
+
+export interface ElectronClipboardAPI {
+  writeText(text: string): Promise<void>
+  readText(): Promise<string>
+}
+
+export interface ElectronWindowAPI {
+  minimize(): Promise<void>
+  maximize(): Promise<void>
+  close(): Promise<void>
+  setAlwaysOnTop(flag: boolean): Promise<void>
+  isAlwaysOnTop(): Promise<boolean>
+  setCompactMode(compact: boolean): Promise<boolean>
+  toggleCompactMode(): Promise<boolean>
+  isCompact(): Promise<boolean>
+  onFocusSearch(callback: () => void): () => void
+  onCompactModeChanged(callback: (isCompact: boolean) => void): () => void
+  onAlwaysOnTopChanged(callback: (isAlwaysOnTop: boolean) => void): () => void
+}
+
+export interface FileFilter {
+  name: string
+  extensions: string[]
+}
+
+export interface ElectronIOAPI {
+  exportFile(
+    defaultFileName: string,
+    content: string,
+    filters: FileFilter[]
+  ): Promise<{ success: boolean; filePath?: string; error?: string }>
+  importFile(
+    filters: FileFilter[]
+  ): Promise<{ success: boolean; content?: string; filePath?: string; error?: string }>
+}
+
+export interface UpdateInfo {
+  status: 'idle' | 'checking' | 'available' | 'not-available' | 'downloading' | 'ready' | 'error'
+  currentVersion: string
+  latestVersion?: string
+  releaseName?: string
+  releaseNotes?: string
+  downloadUrl?: string
+  downloadProgress?: number
+  error?: string
+}
+
+export interface ElectronUpdaterAPI {
+  getStatus(): Promise<UpdateInfo>
+  check(): Promise<UpdateInfo>
+  download(): Promise<{ success: boolean; filePath?: string; error?: string }>
+  install(installerPath?: string): Promise<boolean>
+  onStatusChanged(callback: (info: UpdateInfo) => void): () => void
+}
+
+export interface ElectronStartupAPI {
+  get(): Promise<boolean>
+  set(enabled: boolean): Promise<boolean>
+}
+
+export interface ElectronAPI {
+  storage: ElectronStorageAPI
+  clipboard: ElectronClipboardAPI
+  window: ElectronWindowAPI
+  io: ElectronIOAPI
+  updater: ElectronUpdaterAPI
+  startup: ElectronStartupAPI
+}
+
+declare global {
+  interface Window {
+    electronAPI?: ElectronAPI
+  }
+}

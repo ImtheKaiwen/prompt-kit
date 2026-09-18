@@ -1,0 +1,35 @@
+# Environment Variables & Tokens
+.env
+.env.local
+*.env
+
+# Logs
+logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Runtime data
+pids
+*.pid
+*.seed
+*.pid.lock
+
+# Dependency directories
+node_modules/
+
+# Production build outputs
+dist
+dist-electron
+release
+
+# OS Files
+.DS_Store
+Thumbs.db
+
+# IDE & Config
+.vscode/
+.idea/
+*.swp
+*.swo
