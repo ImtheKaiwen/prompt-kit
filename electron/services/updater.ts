@@ -36,20 +36,24 @@ export class UpdaterService {
     }
   }
 
-  private isNewerVersion(remoteVersion: string, currentVersion: string): boolean {
-    const cleanRemote = remoteVersion.replace(/^v/, '').trim()
-    const cleanCurrent = currentVersion.replace(/^v/, '').trim()
+  private compareVersions(v1: string, v2: string): number {
+    const clean1 = v1.replace(/^v/, '').trim()
+    const clean2 = v2.replace(/^v/, '').trim()
 
-    const rParts = cleanRemote.split('.').map((n) => parseInt(n, 10) || 0)
-    const cParts = cleanCurrent.split('.').map((n) => parseInt(n, 10) || 0)
+    const p1 = clean1.split('.').map((n) => parseInt(n, 10) || 0)
+    const p2 = clean2.split('.').map((n) => parseInt(n, 10) || 0)
 
-    for (let i = 0; i < Math.max(rParts.length, cParts.length); i++) {
-      const r = rParts[i] || 0
-      const c = cParts[i] || 0
-      if (r > c) return true
-      if (r < c) return false
+    for (let i = 0; i < Math.max(p1.length, p2.length); i++) {
+      const a = p1[i] || 0
+      const b = p2[i] || 0
+      if (a > b) return 1
+      if (a < b) return -1
     }
-    return false
+    return 0
+  }
+
+  private isNewerVersion(remoteVersion: string, currentVersion: string): boolean {
+    return this.compareVersions(remoteVersion, currentVersion) > 0
   }
 
   private lastCheckedAt = 0
@@ -115,18 +119,29 @@ export class UpdaterService {
 
             try {
               const parsed = JSON.parse(data)
-              const releases = Array.isArray(parsed) ? parsed : [parsed]
-              // Find the latest release that actually has an installer or executable asset (handles duplicate/incomplete releases on GitHub)
+              const rawReleases = Array.isArray(parsed) ? parsed : [parsed]
+
+              // Filter out drafts or releases without tags
+              const validReleases = rawReleases.filter((r: any) => !r.draft && (r.tag_name || r.name))
+
+              // Sort releases by semver descending (highest version first)
+              validReleases.sort((a: any, b: any) => {
+                const verA = a.tag_name || a.name || ''
+                const verB = b.tag_name || b.name || ''
+                return this.compareVersions(verB, verA)
+              })
+
+              // Find the latest release that actually has an installer or executable asset
               const release =
-                releases.find((r: any) =>
+                validReleases.find((r: any) =>
                   Array.isArray(r.assets) &&
                   r.assets.some((a: any) => a.name.toLowerCase().includes('setup') && a.name.endsWith('.exe'))
                 ) ||
-                releases.find((r: any) =>
+                validReleases.find((r: any) =>
                   Array.isArray(r.assets) &&
                   r.assets.some((a: any) => a.name.endsWith('.exe'))
                 ) ||
-                releases[0]
+                validReleases[0]
 
               if (!release) {
                 this.setStatus({ status: 'not-available' })

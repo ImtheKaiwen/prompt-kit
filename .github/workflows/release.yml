@@ -30,10 +30,26 @@ jobs:
       - name: Build Application
         run: npm run build
 
+      - name: Ensure Single GitHub Release Exists
+        if: startsWith(github.ref, 'refs/tags/')
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: bash
+        run: |
+          gh release create "${GITHUB_REF#refs/tags/}" --title "${GITHUB_REF#refs/tags/}" --generate-notes || true
+
       - name: Package & Publish with electron-builder
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: npx electron-builder --win --publish always
+
+      - name: Ensure All Binaries Uploaded to Release
+        if: startsWith(github.ref, 'refs/tags/')
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: bash
+        run: |
+          gh release upload "${GITHUB_REF#refs/tags/}" release/*.exe release/*.blockmap release/latest.yml --clobber || true
 
       - name: Upload Build Artifacts to Actions
         uses: actions/upload-artifact@v4
