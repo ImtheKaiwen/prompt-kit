@@ -7,7 +7,7 @@ export function registerUpdaterIPC(): void {
   })
 
   ipcMain.handle('updater:check', async () => {
-    return await updaterService.checkForUpdates()
+    return await updaterService.checkForUpdates(true)
   })
 
   ipcMain.handle('updater:download', async () => {

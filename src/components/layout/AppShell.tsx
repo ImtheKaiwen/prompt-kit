@@ -540,7 +540,9 @@ export const AppShell: React.FC = () => {
                   <span className="font-medium text-text-muted uppercase text-[10px] tracking-wider">
                     Application Updates
                   </span>
-                  <span className="text-[11px] text-text-muted font-mono">v0.1.0</span>
+                  <span className="text-[11px] text-text-muted font-mono">
+                    v{updateInfo?.currentVersion ? updateInfo.currentVersion.replace(/^v/, '') : __APP_VERSION__}
+                  </span>
                 </div>
 
                 <div className="space-y-2 bg-background p-2.5 rounded-lg border border-border">

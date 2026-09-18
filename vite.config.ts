@@ -37,6 +37,7 @@ function preloadEsbuildPlugin(): Plugin {
 
 import fs from 'node:fs'
 
+const pkg = JSON.parse(fs.readFileSync('package.json', 'utf-8'))
 let token = process.env.GH_TOKEN || ''
 try {
   if (!token && fs.existsSync('.env')) {
@@ -48,6 +49,9 @@ try {
 
 export default defineConfig({
   base: './',
+  define: {
+    '__APP_VERSION__': JSON.stringify(pkg.version || '0.1.0'),
+  },
   plugins: [
     react(),
     preloadEsbuildPlugin(),
@@ -57,6 +61,7 @@ export default defineConfig({
         vite: {
           define: {
             'process.env.GH_TOKEN': JSON.stringify(token),
+            '__APP_VERSION__': JSON.stringify(pkg.version || '0.1.0'),
           },
           build: {
             outDir: 'dist-electron',

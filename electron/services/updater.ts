@@ -127,9 +127,13 @@ export class UpdaterService {
               const isNewer = this.isNewerVersion(tagName, currentVersion)
 
               if (isNewer) {
-                // Find executable or installer in assets
+                // Find executable or installer in assets (prefer NSIS Setup installer for automated updates)
                 const asset = Array.isArray(release.assets)
                   ? release.assets.find(
+                      (a: { name: string }) =>
+                        a.name.toLowerCase().includes('setup') && a.name.endsWith('.exe')
+                    ) ||
+                    release.assets.find(
                       (a: { name: string }) =>
                         a.name.endsWith('.exe') || a.name.endsWith('.zip') || a.name.endsWith('.msi')
                     )
