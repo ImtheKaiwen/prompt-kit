@@ -124,6 +124,9 @@ export const useUIStore = create<UIState>((set, get) => ({
     try {
       const info = await window.electronAPI.updater.check()
       set({ updateInfo: info, isCheckingUpdate: false })
+      if (info.status === 'available') {
+        set({ showUpdateModal: true })
+      }
     } catch {
       set({ isCheckingUpdate: false })
     }
