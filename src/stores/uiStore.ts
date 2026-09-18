@@ -18,6 +18,7 @@ interface UIState {
   githubToken: string
   updateInfo: UpdateInfo | null
   isCheckingUpdate: boolean
+  showUpdateModal: boolean
 
   // Actions
   setTheme: (theme: ThemeMode) => void
@@ -33,6 +34,7 @@ interface UIState {
   checkForUpdates: () => Promise<void>
   downloadUpdate: () => Promise<void>
   installUpdate: () => void
+  setShowUpdateModal: (open: boolean) => void
   setEditorOpen: (open: boolean) => void
   initUI: () => Promise<() => void>
 }
@@ -62,6 +64,7 @@ export const useUIStore = create<UIState>((set, get) => ({
   githubToken: '',
   updateInfo: null,
   isCheckingUpdate: false,
+  showUpdateModal: false,
 
   setTheme: (theme: ThemeMode) => {
     applyTheme(theme)
@@ -128,6 +131,7 @@ export const useUIStore = create<UIState>((set, get) => ({
 
   downloadUpdate: async () => {
     if (!window.electronAPI?.updater) return
+    set({ showUpdateModal: true })
     await window.electronAPI.updater.download()
   },
 
@@ -136,6 +140,7 @@ export const useUIStore = create<UIState>((set, get) => ({
     window.electronAPI.updater.install()
   },
 
+  setShowUpdateModal: (showUpdateModal: boolean) => set({ showUpdateModal }),
   setEditorOpen: (editorOpen: boolean) => set({ editorOpen }),
 
   initUI: async () => {

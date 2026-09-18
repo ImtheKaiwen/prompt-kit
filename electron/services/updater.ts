@@ -250,6 +250,7 @@ export class UpdaterService {
 
             file.on('finish', () => {
               file.close(() => {
+                this.downloadedFilePath = targetPath
                 this.setStatus({ status: 'ready', downloadProgress: 100 })
                 resolve({ success: true, filePath: targetPath })
               })
@@ -266,11 +267,25 @@ export class UpdaterService {
     })
   }
 
+  private downloadedFilePath?: string
+
+  public getDownloadedFilePath(): string | undefined {
+    return this.downloadedFilePath
+  }
+
   public installUpdate(installerPath?: string): void {
-    if (installerPath && fs.existsSync(installerPath)) {
-      spawn(installerPath, { detached: true, stdio: 'ignore' }).unref()
-      app.quit()
-    } else if (this.currentStatus.downloadUrl) {
+    const fileToRun = installerPath || this.downloadedFilePath
+    if (fileToRun && fs.existsSync(fileToRun)) {
+      try {
+        spawn(fileToRun, [], { detached: true, stdio: 'ignore' }).unref()
+        app.quit()
+        return
+      } catch (e) {
+        console.error('Failed to spawn installer:', e)
+      }
+    }
+    
+    if (this.currentStatus.downloadUrl) {
       shell.openExternal(this.currentStatus.downloadUrl)
     }
   }

@@ -10,6 +10,7 @@ import { ConfirmModal } from '../common/ConfirmModal'
 import { ProjectModal } from '../project/ProjectModal'
 import { PromptEditorModal } from '../prompt/PromptEditorModal'
 import { VariableFillModal } from '../prompt/VariableFillModal'
+import { UpdateModal } from '../common/UpdateModal'
 import { ImportExportSection } from '../settings/ImportExportSection'
 import { useProjectStore } from '../../stores/projectStore'
 import { usePromptStore } from '../../stores/promptStore'
@@ -466,6 +467,9 @@ export const AppShell: React.FC = () => {
         variables={activeVariables}
         onCopy={handleCopyProcessed}
       />
+
+      {/* Update Progress & Details Modal */}
+      <UpdateModal />
 
       {/* Settings Modal */}
       {showSettingsModal && (

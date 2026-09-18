@@ -28,8 +28,7 @@ export const TopBar: React.FC = () => {
     alwaysOnTop,
     toggleAlwaysOnTop,
     updateInfo,
-    downloadUpdate,
-    installUpdate,
+    setShowUpdateModal,
   } = useUIStore()
 
   const handleMinimize = (e: React.MouseEvent) => {
@@ -86,7 +85,7 @@ export const TopBar: React.FC = () => {
         {updateInfo?.status === 'available' && (
           <button
             type="button"
-            onClick={() => downloadUpdate()}
+            onClick={() => setShowUpdateModal(true)}
             className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-accent text-background text-[11px] font-medium hover:opacity-90 transition-opacity cursor-pointer shadow-xs animate-pulse"
           >
             <Sparkles className="w-3 h-3" />
@@ -95,16 +94,20 @@ export const TopBar: React.FC = () => {
         )}
 
         {updateInfo?.status === 'downloading' && (
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-surface border border-border text-[11px] text-text-primary">
+          <button
+            type="button"
+            onClick={() => setShowUpdateModal(true)}
+            className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-surface border border-border text-[11px] text-text-primary hover:bg-surface-hover cursor-pointer transition-colors"
+          >
             <ArrowDownCircle className="w-3 h-3 animate-bounce" />
             <span>Downloading {updateInfo.downloadProgress ?? 0}%</span>
-          </span>
+          </button>
         )}
 
         {updateInfo?.status === 'ready' && (
           <button
             type="button"
-            onClick={() => installUpdate()}
+            onClick={() => setShowUpdateModal(true)}
             className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-green-600 text-white text-[11px] font-medium hover:bg-green-700 transition-colors cursor-pointer"
           >
             <RotateCw className="w-3 h-3" />
