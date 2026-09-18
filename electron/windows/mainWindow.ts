@@ -71,10 +71,15 @@ export function createMainWindow(): BrowserWindow {
   }
 
   // Window icon path
-  let iconPath = path.join(app.getAppPath(), 'public/logo/kaiwen-logo-transparent.png')
-  if (!fs.existsSync(iconPath)) {
-    iconPath = path.join(__dirname, '../public/logo/kaiwen-logo-transparent.png')
-  }
+  const iconCandidates = [
+    path.join(app.getAppPath(), 'dist/logo/kaiwen-logo-transparent.png'),
+    path.join(app.getAppPath(), 'public/logo/kaiwen-logo-transparent.png'),
+    path.join(__dirname, '../dist/logo/kaiwen-logo-transparent.png'),
+    path.join(__dirname, '../public/logo/kaiwen-logo-transparent.png'),
+    path.join(process.resourcesPath, 'dist/logo/kaiwen-logo-transparent.png'),
+    path.join(process.resourcesPath, 'public/logo/kaiwen-logo-transparent.png'),
+  ]
+  const iconPath = iconCandidates.find((p) => fs.existsSync(p))
 
   mainWindow = new BrowserWindow({
     width: 1050,
@@ -84,7 +89,7 @@ export function createMainWindow(): BrowserWindow {
     frame: false,
     backgroundColor: '#111111',
     show: false,
-    icon: fs.existsSync(iconPath) ? iconPath : undefined,
+    icon: iconPath,
     webPreferences: {
       preload: preloadPath,
       contextIsolation: true,

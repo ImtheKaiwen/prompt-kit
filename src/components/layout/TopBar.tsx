@@ -13,6 +13,8 @@ import {
   ArrowDownCircle,
   RotateCw,
 } from 'lucide-react'
+import logoBlack from '../../public/logo/kaiwen-logo-transparent.png'
+import logoWhite from '../../public/logo/kaiwen-logo-transparent-white.png'
 import { useUIStore } from '../../stores/uiStore'
 import { IconButton } from '../common/IconButton'
 import { cn } from '../../lib/utils'
@@ -66,12 +68,12 @@ export const TopBar: React.FC = () => {
       <div className="flex items-center gap-2 text-text-primary font-medium tracking-tight">
         <div className="w-5 h-5 flex items-center justify-center shrink-0">
           <img
-            src="/logo/kaiwen-logo-transparent.png"
+            src={logoBlack}
             alt="Logo"
             className="w-5 h-5 object-contain block dark:hidden"
           />
           <img
-            src="/logo/kaiwen-logo-transparent-white.png"
+            src={logoWhite}
             alt="Logo"
             className="w-5 h-5 object-contain hidden dark:block"
           />

@@ -18,6 +18,8 @@ import { Project } from '../../types/project'
 import { Prompt, CreatePromptInput, UpdatePromptInput } from '../../types/prompt'
 import { extractVariables } from '../../lib/variables'
 import { clipboard } from '../../services/clipboard'
+import logoBlack from '../../public/logo/kaiwen-logo-transparent.png'
+import logoWhite from '../../public/logo/kaiwen-logo-transparent-white.png'
 
 export const AppShell: React.FC = () => {
   const {
@@ -472,12 +474,12 @@ export const AppShell: React.FC = () => {
             <div className="flex items-center justify-between border-b border-border pb-2">
               <div className="flex items-center gap-2">
                 <img
-                  src="/logo/kaiwen-logo-transparent.png"
+                  src={logoBlack}
                   alt="Logo"
                   className="w-4 h-4 object-contain block dark:hidden"
                 />
                 <img
-                  src="/logo/kaiwen-logo-transparent-white.png"
+                  src={logoWhite}
                   alt="Logo"
                   className="w-4 h-4 object-contain hidden dark:block"
                 />

@@ -19,10 +19,17 @@ export function initTray(): void {
   if (tray) return
 
   // Tray icon path (prefer transparent white for Windows / dark trays)
-  let iconPath = path.join(app.getAppPath(), 'public/logo/kaiwen-logo-transparent-white.png')
-  if (!fs.existsSync(iconPath)) {
-    iconPath = path.join(app.getAppPath(), 'public/logo/kaiwen-logo-transparent.png')
-  }
+  const trayCandidates = [
+    path.join(app.getAppPath(), 'dist/logo/kaiwen-logo-transparent-white.png'),
+    path.join(app.getAppPath(), 'dist/logo/kaiwen-logo-transparent.png'),
+    path.join(app.getAppPath(), 'public/logo/kaiwen-logo-transparent-white.png'),
+    path.join(app.getAppPath(), 'public/logo/kaiwen-logo-transparent.png'),
+    path.join(__dirname, '../dist/logo/kaiwen-logo-transparent-white.png'),
+    path.join(__dirname, '../dist/logo/kaiwen-logo-transparent.png'),
+    path.join(process.resourcesPath, 'dist/logo/kaiwen-logo-transparent-white.png'),
+    path.join(process.resourcesPath, 'public/logo/kaiwen-logo-transparent-white.png'),
+  ]
+  const iconPath = trayCandidates.find((p) => fs.existsSync(p)) || trayCandidates[0]
 
   let trayImage = nativeImage.createFromPath(iconPath)
   // Resize to standard tray size

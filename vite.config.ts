@@ -47,6 +47,7 @@ try {
 } catch {}
 
 export default defineConfig({
+  base: './',
   plugins: [
     react(),
     preloadEsbuildPlugin(),
