@@ -116,7 +116,17 @@ export class UpdaterService {
             try {
               const parsed = JSON.parse(data)
               const releases = Array.isArray(parsed) ? parsed : [parsed]
-              const release = releases[0]
+              // Find the latest release that actually has an installer or executable asset (handles duplicate/incomplete releases on GitHub)
+              const release =
+                releases.find((r: any) =>
+                  Array.isArray(r.assets) &&
+                  r.assets.some((a: any) => a.name.toLowerCase().includes('setup') && a.name.endsWith('.exe'))
+                ) ||
+                releases.find((r: any) =>
+                  Array.isArray(r.assets) &&
+                  r.assets.some((a: any) => a.name.endsWith('.exe'))
+                ) ||
+                releases[0]
 
               if (!release) {
                 this.setStatus({ status: 'not-available' })
