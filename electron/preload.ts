@@ -77,6 +77,10 @@ const electronAPI = {
       ipcRenderer.invoke('io:openMarkdownFolder', subFolder),
     showPromptInFolder: (filePath: string) =>
       ipcRenderer.invoke('io:showPromptInFolder', filePath),
+    saveCombinedMarkdown: (title: string, content: string, projectName?: string) =>
+      ipcRenderer.invoke('io:saveCombinedMarkdown', title, content, projectName),
+    readTextFile: (filePath: string) =>
+      ipcRenderer.invoke('io:readTextFile', filePath),
     startDrag: (filePath: string) =>
       ipcRenderer.send('io:startDrag', filePath),
   },

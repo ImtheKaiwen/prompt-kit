@@ -10,6 +10,9 @@ import { cn } from '../../lib/utils'
 interface PromptCardProps {
   prompt: Prompt
   isSelected?: boolean
+  isMultiSelectMode?: boolean
+  selectionOrder?: number
+  onToggleSelect?: (prompt: Prompt) => void
   onEdit: (prompt: Prompt) => void
   onDelete: (prompt: Prompt) => void
   onRequestFillVariables?: (prompt: Prompt, variables: string[]) => void
@@ -18,6 +21,9 @@ interface PromptCardProps {
 export const PromptCard: React.FC<PromptCardProps> = ({
   prompt,
   isSelected,
+  isMultiSelectMode,
+  selectionOrder,
+  onToggleSelect,
   onEdit,
   onDelete,
   onRequestFillVariables,
@@ -82,9 +88,17 @@ export const PromptCard: React.FC<PromptCardProps> = ({
   return (
     <div
       data-prompt-id={prompt.id}
+      onClick={() => {
+        if (isMultiSelectMode && onToggleSelect) {
+          onToggleSelect(prompt)
+        }
+      }}
       className={cn(
         'group relative bg-surface hover:bg-surface-hover/60 border rounded-card p-4 transition-all flex flex-col justify-between select-none',
-        isSelected
+        isMultiSelectMode && 'cursor-pointer',
+        selectionOrder
+          ? 'border-accent ring-1 ring-accent bg-surface-hover/80 shadow-xs'
+          : isSelected
           ? 'border-accent ring-1 ring-accent bg-surface-hover/80 shadow-xs'
           : 'border-border hover:border-border-strong'
       )}
@@ -93,6 +107,17 @@ export const PromptCard: React.FC<PromptCardProps> = ({
         {/* Card Header: Title, Pin, Star, Actions */}
         <div className="flex items-start justify-between gap-2 mb-2">
           <div className="flex items-center gap-1.5 flex-1 min-w-0">
+            {isMultiSelectMode && (
+              <div className="shrink-0 mr-1 flex items-center">
+                {selectionOrder ? (
+                  <span className="w-5 h-5 rounded-full bg-accent text-background font-mono text-[11px] font-bold flex items-center justify-center shadow-xs">
+                    {selectionOrder}
+                  </span>
+                ) : (
+                  <span className="w-5 h-5 rounded-full border-2 border-border group-hover:border-text-muted flex items-center justify-center transition-colors" />
+                )}
+              </div>
+            )}
             {prompt.isPinned && (
               <Pin className="w-3.5 h-3.5 text-text-primary fill-current shrink-0 -rotate-45" />
             )}

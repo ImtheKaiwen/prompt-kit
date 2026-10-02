@@ -60,6 +60,12 @@ export interface ElectronIOAPI {
   ): Promise<{ success: boolean; count: number; rootPath: string; error?: string }>
   openMarkdownFolder(subFolder?: string): Promise<{ success: boolean; path: string }>
   showPromptInFolder(filePath: string): Promise<boolean>
+  saveCombinedMarkdown(
+    title: string,
+    content: string,
+    projectName?: string
+  ): Promise<{ success: boolean; filePath?: string; error?: string }>
+  readTextFile(filePath: string): Promise<{ success: boolean; content?: string; error?: string }>
   startDrag(filePath: string): void
 }
 

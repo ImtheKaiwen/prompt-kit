@@ -2,11 +2,8 @@ import { dialog, BrowserWindow, app, shell, nativeImage, NativeImage, IpcMainEve
 import fs from 'node:fs/promises'
 import fsSync from 'node:fs'
 import path from 'node:path'
-import { fileURLToPath } from 'node:url'
 import { getMainWindow } from '../windows/mainWindow'
 import { storageService } from './storage'
-
-const __dirname = path.dirname(fileURLToPath(import.meta.url))
 
 export interface FileFilter {
   name: string
@@ -252,35 +249,72 @@ ${prompt.content || ''}
   private dragIconCache?: NativeImage
 
   private getDragIcon(): NativeImage {
-    if (this.dragIconCache) return this.dragIconCache
+    if (this.dragIconCache && !this.dragIconCache.isEmpty()) return this.dragIconCache
 
-    const candidates = [
-      path.join(app.getAppPath(), 'dist/logo/prompt-sidecar-logo-black-transparent.png'),
-      path.join(app.getAppPath(), 'public/logo/prompt-sidecar-logo-black-transparent.png'),
-      path.join(__dirname, '../public/logo/prompt-sidecar-logo-black-transparent.png'),
-      path.join(process.resourcesPath, 'dist/logo/prompt-sidecar-logo-black-transparent.png'),
-      path.join(process.resourcesPath, 'public/logo/prompt-sidecar-logo-black-transparent.png'),
-    ]
+    try {
+      const candidates = [
+        path.join(app.getAppPath(), 'dist/logo/prompt-sidecar-logo-black-transparent.png'),
+        path.join(app.getAppPath(), 'public/logo/prompt-sidecar-logo-black-transparent.png'),
+        path.join(process.resourcesPath, 'dist/logo/prompt-sidecar-logo-black-transparent.png'),
+        path.join(process.resourcesPath, 'public/logo/prompt-sidecar-logo-black-transparent.png'),
+      ]
 
-    const iconPath = candidates.find((p) => fsSync.existsSync(p))
-    if (iconPath) {
-      try {
+      const iconPath = candidates.find((p) => {
+        try {
+          return fsSync.existsSync(p)
+        } catch {
+          return false
+        }
+      })
+
+      if (iconPath) {
         this.dragIconCache = nativeImage.createFromPath(iconPath).resize({ width: 32, height: 32 })
         return this.dragIconCache
-      } catch {}
-    }
+      }
+    } catch {}
 
-    this.dragIconCache = nativeImage.createEmpty()
+    try {
+      // 1x1 transparent png data url fallback
+      this.dragIconCache = nativeImage.createFromDataURL(
+        'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAFElEQVR42mNk+M+AB4waPmr4qOHBAAAj6gEBWvRk9gAAAABJRU5ErkJggg=='
+      )
+    } catch {
+      this.dragIconCache = nativeImage.createEmpty()
+    }
     return this.dragIconCache
   }
 
   public startDrag(event: IpcMainEvent, filePath: string): void {
-    if (!filePath || !fsSync.existsSync(filePath)) return
+    try {
+      if (!filePath || !fsSync.existsSync(filePath)) return
 
-    event.sender.startDrag({
-      file: filePath,
-      icon: this.getDragIcon(),
-    })
+      event.sender.startDrag({
+        file: filePath,
+        icon: this.getDragIcon(),
+      })
+    } catch (err) {
+      console.error('[IOService] startDrag error:', err)
+    }
+  }
+
+  public async saveCombinedMarkdown(
+    title: string,
+    content: string,
+    projectName: string = 'General'
+  ): Promise<{ success: boolean; filePath?: string; error?: string }> {
+    try {
+      const root = await this.getMarkdownRootPath()
+      const safeProject = (projectName || 'General').trim().replace(/[/\\?%*:|"<>]/g, '_')
+      const targetDir = path.join(root, safeProject)
+      await fs.mkdir(targetDir, { recursive: true })
+
+      const safeTitle = (title || 'merged-prompts').trim().replace(/[/\\?%*:|"<>]/g, '_')
+      const filePath = path.join(targetDir, `${safeTitle}.md`)
+      await fs.writeFile(filePath, content, 'utf-8')
+      return { success: true, filePath }
+    } catch (err) {
+      return { success: false, error: String(err) }
+    }
   }
 }
 

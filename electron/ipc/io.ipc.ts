@@ -47,6 +47,23 @@ export function registerIOIPC(): void {
     return ioService.showPromptInFolder(filePath)
   })
 
+  ipcMain.handle(
+    'io:saveCombinedMarkdown',
+    async (_event, title: string, content: string, projectName?: string) => {
+      return await ioService.saveCombinedMarkdown(title, content, projectName)
+    }
+  )
+
+  ipcMain.handle('io:readTextFile', async (_event, filePath: string) => {
+    try {
+      const fs = await import('node:fs/promises')
+      const content = await fs.readFile(filePath, 'utf-8')
+      return { success: true, content }
+    } catch (err) {
+      return { success: false, error: String(err) }
+    }
+  })
+
   ipcMain.on('io:startDrag', (event, filePath: string) => {
     ioService.startDrag(event, filePath)
   })

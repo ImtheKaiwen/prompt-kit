@@ -7,6 +7,9 @@ import { Button } from '../common/Button'
 interface PromptListProps {
   prompts: Prompt[]
   selectedIndex?: number | null
+  isMultiSelectMode?: boolean
+  selectedPromptIds?: string[]
+  onToggleSelect?: (prompt: Prompt) => void
   onNewPrompt: () => void
   onEditPrompt: (prompt: Prompt) => void
   onDeletePrompt: (prompt: Prompt) => void
@@ -16,6 +19,9 @@ interface PromptListProps {
 export const PromptList: React.FC<PromptListProps> = ({
   prompts,
   selectedIndex,
+  isMultiSelectMode,
+  selectedPromptIds = [],
+  onToggleSelect,
   onNewPrompt,
   onEditPrompt,
   onDeletePrompt,
@@ -43,16 +49,24 @@ export const PromptList: React.FC<PromptListProps> = ({
 
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 gap-3 p-4">
-      {prompts.map((prompt, index) => (
-        <PromptCard
-          key={prompt.id}
-          prompt={prompt}
-          isSelected={selectedIndex === index}
-          onEdit={onEditPrompt}
-          onDelete={onDeletePrompt}
-          onRequestFillVariables={onRequestFillVariables}
-        />
-      ))}
+      {prompts.map((prompt, index) => {
+        const orderIdx = selectedPromptIds.indexOf(prompt.id)
+        const selectionOrder = orderIdx !== -1 ? orderIdx + 1 : undefined
+
+        return (
+          <PromptCard
+            key={prompt.id}
+            prompt={prompt}
+            isSelected={selectedIndex === index}
+            isMultiSelectMode={isMultiSelectMode}
+            selectionOrder={selectionOrder}
+            onToggleSelect={onToggleSelect}
+            onEdit={onEditPrompt}
+            onDelete={onDeletePrompt}
+            onRequestFillVariables={onRequestFillVariables}
+          />
+        )
+      })}
     </div>
   )
 }

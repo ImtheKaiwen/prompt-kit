@@ -11,7 +11,10 @@ import { ProjectModal } from '../project/ProjectModal'
 import { PromptEditorModal } from '../prompt/PromptEditorModal'
 import { VariableFillModal } from '../prompt/VariableFillModal'
 import { UpdateModal } from '../common/UpdateModal'
+import { DropZoneOverlay } from '../common/DropZoneOverlay'
+import { MergeActionBar } from '../prompt/MergeActionBar'
 import { ImportExportSection } from '../settings/ImportExportSection'
+import { parseMarkdownPrompt } from '../../lib/markdownHelper'
 import { useProjectStore } from '../../stores/projectStore'
 import { usePromptStore } from '../../stores/promptStore'
 import { useUIStore } from '../../stores/uiStore'
@@ -70,6 +73,95 @@ export const AppShell: React.FC = () => {
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null)
   const [copyFeedback, setCopyFeedback] = useState<string | null>(null)
   const [markdownSyncMsg, setMarkdownSyncMsg] = useState<string | null>(null)
+
+  // Multi-select & Merge state
+  const [isMultiSelectMode, setIsMultiSelectMode] = useState(false)
+  const [selectedPromptIds, setSelectedPromptIds] = useState<string[]>([])
+
+  // Drag & Drop .md files onto window state
+  const [isDraggingFiles, setIsDraggingFiles] = useState(false)
+
+  const handleToggleSelectPrompt = (prompt: Prompt) => {
+    setSelectedPromptIds((prev) => {
+      if (prev.includes(prompt.id)) {
+        return prev.filter((id) => id !== prompt.id)
+      }
+      return [...prev, prompt.id]
+    })
+  }
+
+  const selectedPrompts = useMemo(() => {
+    return selectedPromptIds
+      .map((id) => prompts.find((p) => p.id === id))
+      .filter(Boolean) as Prompt[]
+  }, [selectedPromptIds, prompts])
+
+  // Drag and drop .md files into app
+  const handleDragOverWindow = (e: React.DragEvent) => {
+    if (e.dataTransfer.types.includes('Files')) {
+      e.preventDefault()
+      e.stopPropagation()
+      setIsDraggingFiles(true)
+    }
+  }
+
+  const handleDragLeaveWindow = (e: React.DragEvent) => {
+    e.preventDefault()
+    e.stopPropagation()
+    if (!e.relatedTarget || (e.relatedTarget as HTMLElement).nodeName === 'HTML') {
+      setIsDraggingFiles(false)
+    }
+  }
+
+  const handleDropFilesOnWindow = async (e: React.DragEvent) => {
+    e.preventDefault()
+    e.stopPropagation()
+    setIsDraggingFiles(false)
+
+    const files = Array.from(e.dataTransfer.files)
+    const mdFiles = files.filter(
+      (f) =>
+        f.name.endsWith('.md') ||
+        f.name.endsWith('.markdown') ||
+        f.name.endsWith('.txt')
+    )
+
+    if (mdFiles.length === 0) return
+
+    let importedCount = 0
+    const targetProjectId = activeProjectId || projects[0]?.id || 'proj_default_kaiwen'
+
+    for (const file of mdFiles) {
+      try {
+        let content = ''
+        if (typeof file.text === 'function') {
+          content = await file.text()
+        } else if ((file as any).path && window.electronAPI?.io?.readTextFile) {
+          const res = await window.electronAPI.io.readTextFile((file as any).path)
+          if (res.success && res.content) content = res.content
+        }
+
+        if (content) {
+          const parsed = parseMarkdownPrompt(file.name, content)
+          await createPrompt({
+            title: parsed.title,
+            content: parsed.content,
+            category: parsed.category,
+            projectId: targetProjectId,
+            isFavorite: false,
+            isPinned: false,
+          })
+          importedCount++
+        }
+      } catch (err) {
+        console.error('Failed to import dropped file:', file.name, err)
+      }
+    }
+
+    if (importedCount > 0) {
+      triggerCopyNotification(`${importedCount} Markdown prompt eklendi!`)
+    }
+  }
 
   // Modal States
   const [isProjectModalOpen, setIsProjectModalOpen] = useState(false)
@@ -315,7 +407,12 @@ export const AppShell: React.FC = () => {
   }
 
   return (
-    <div className="flex flex-col h-screen w-screen overflow-hidden bg-background text-text-primary">
+    <div
+      onDragOver={handleDragOverWindow}
+      onDragLeave={handleDragLeaveWindow}
+      onDrop={handleDropFilesOnWindow}
+      className="flex flex-col h-screen w-screen overflow-hidden bg-background text-text-primary"
+    >
       {/* Frameless Top Bar */}
       <TopBar />
 
@@ -390,7 +487,14 @@ export const AppShell: React.FC = () => {
             </div>
 
             {/* Filter Bar */}
-            <FilterBar />
+            <FilterBar
+              isMultiSelectMode={isMultiSelectMode}
+              onToggleMultiSelect={() => {
+                setIsMultiSelectMode((prev) => !prev)
+                setSelectedPromptIds([])
+              }}
+              selectedCount={selectedPromptIds.length}
+            />
           </div>
 
           {/* Prompt List View */}
@@ -398,6 +502,9 @@ export const AppShell: React.FC = () => {
             <PromptList
               prompts={displayedPrompts}
               selectedIndex={selectedIndex}
+              isMultiSelectMode={isMultiSelectMode}
+              selectedPromptIds={selectedPromptIds}
+              onToggleSelect={handleToggleSelectPrompt}
               onNewPrompt={() => {
                 setEditingPrompt(null)
                 setIsPromptModalOpen(true)
@@ -413,8 +520,21 @@ export const AppShell: React.FC = () => {
             />
           </div>
 
+          {/* Floating Multi-select Merge Action Bar */}
+          {isMultiSelectMode && (
+            <MergeActionBar
+              selectedPrompts={selectedPrompts}
+              activeProject={activeProject}
+              onClear={() => setSelectedPromptIds([])}
+              onClose={() => {
+                setIsMultiSelectMode(false)
+                setSelectedPromptIds([])
+              }}
+            />
+          )}
+
           {/* Floating Copy Feedback Badge */}
-          {copyFeedback && (
+          {copyFeedback && !isMultiSelectMode && (
             <div className="absolute bottom-4 left-1/2 -translate-x-1/2 z-50 pointer-events-none animate-in fade-in slide-in-from-bottom-2 duration-150">
               <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-text-primary text-background text-xs font-medium shadow-md">
                 <Check className="w-3.5 h-3.5 text-green-400 stroke-[2.5]" />
@@ -424,6 +544,9 @@ export const AppShell: React.FC = () => {
           )}
         </main>
       </div>
+
+      {/* Drop Zone Overlay for Drag & Drop .md Files */}
+      <DropZoneOverlay isVisible={isDraggingFiles} />
 
       {/* Project Create/Edit Modal */}
       <ProjectModal
