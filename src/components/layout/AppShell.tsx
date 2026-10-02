@@ -340,12 +340,22 @@ export const AppShell: React.FC = () => {
     }
   }, [selectedIndex, displayedPrompts])
 
-  // Visual copy notification helper
-  const triggerCopyNotification = (title: string) => {
-    setCopyFeedback(`Copied "${title}" to clipboard!`)
+  // Visual feedback notification helper
+  const triggerCopyNotification = (titleOrMsg: string) => {
+    const msg =
+      titleOrMsg.startsWith('Copied') ||
+      titleOrMsg.includes('eklendi') ||
+      titleOrMsg.includes('taşındı') ||
+      titleOrMsg.includes('yüklendi') ||
+      titleOrMsg.includes('açıldı') ||
+      titleOrMsg.includes('Hata') ||
+      titleOrMsg.includes('!')
+        ? titleOrMsg
+        : `Copied "${titleOrMsg}" to clipboard!`
+    setCopyFeedback(msg)
     setTimeout(() => {
       setCopyFeedback(null)
-    }, 1800)
+    }, 2000)
   }
 
   // Full Keyboard navigation (ArrowDown, ArrowUp, Enter, Ctrl+K, Ctrl+N, ESC)
@@ -476,6 +486,16 @@ export const AppShell: React.FC = () => {
     }
   }
 
+  const handleMovePromptToProject = async (promptId: string, targetProjectId: string) => {
+    const targetProject = projects.find((p) => p.id === targetProjectId)
+    const prompt = prompts.find((p) => p.id === promptId)
+    if (!prompt || !targetProject) return
+    if (prompt.projectId === targetProjectId) return
+
+    await updatePrompt(promptId, { projectId: targetProjectId })
+    triggerCopyNotification(`"${prompt.title}" -> "${targetProject.name}" projesine taşındı!`)
+  }
+
   return (
     <div
       onDragOver={handleDragOverWindow}
@@ -504,6 +524,7 @@ export const AppShell: React.FC = () => {
             onDeleteProject={(project) => {
               setProjectToDelete(project)
             }}
+            onMovePromptToProject={handleMovePromptToProject}
           />
         )}
 

@@ -26,6 +26,7 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
       id: input.id || `proj_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`,
       name: input.name.trim(),
       description: input.description?.trim(),
+      folderPath: input.folderPath?.trim() || undefined,
       createdAt: now,
       updatedAt: now,
     }
@@ -96,6 +97,18 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
         await storage.set('projects', savedProjects)
         await storage.set('activeProjectId', savedActiveId)
       }
+
+      // Auto-recover folderPath from description if missing
+      savedProjects = savedProjects.map((p) => {
+        if (
+          !p.folderPath &&
+          p.description &&
+          (p.description.includes(':\\') || p.description.startsWith('/'))
+        ) {
+          return { ...p, folderPath: p.description }
+        }
+        return p
+      })
 
       const activeId =
         savedActiveId && savedProjects.some((p) => p.id === savedActiveId)

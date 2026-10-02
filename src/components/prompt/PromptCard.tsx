@@ -52,6 +52,7 @@ export const PromptCard: React.FC<PromptCardProps> = ({
   }
 
   const handleDragStart = async (e: React.DragEvent) => {
+    e.stopPropagation()
     e.preventDefault()
     if (!window.electronAPI?.io) return
     const project = projects.find((p) => p.id === prompt.projectId)
@@ -88,13 +89,18 @@ export const PromptCard: React.FC<PromptCardProps> = ({
   return (
     <div
       data-prompt-id={prompt.id}
+      draggable={!isMultiSelectMode}
+      onDragStart={(e) => {
+        e.dataTransfer.setData('application/prompt-sidecar-id', prompt.id)
+        e.dataTransfer.effectAllowed = 'move'
+      }}
       onClick={() => {
         if (isMultiSelectMode && onToggleSelect) {
           onToggleSelect(prompt)
         }
       }}
       className={cn(
-        'group relative bg-surface hover:bg-surface-hover/60 border rounded-card p-4 transition-all flex flex-col justify-between select-none',
+        'group relative bg-surface hover:bg-surface-hover/60 border rounded-card p-4 transition-all flex flex-col justify-between select-none cursor-grab active:cursor-grabbing',
         isMultiSelectMode && 'cursor-pointer',
         selectionOrder
           ? 'border-accent ring-1 ring-accent bg-surface-hover/80 shadow-xs'

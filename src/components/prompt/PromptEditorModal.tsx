@@ -2,7 +2,9 @@ import React, { useState, useEffect, useRef, useCallback } from 'react'
 import { Modal } from '../common/Modal'
 import { Button } from '../common/Button'
 import { Input } from '../common/Input'
+import { Select } from '../common/Select'
 import { Prompt, CreatePromptInput, UpdatePromptInput } from '../../types/prompt'
+import { useProjectStore } from '../../stores/projectStore'
 import { Star, Pin, CheckCircle2, Clock } from 'lucide-react'
 import { cn } from '../../lib/utils'
 
@@ -33,9 +35,11 @@ export const PromptEditorModal: React.FC<PromptEditorModalProps> = ({
   prompt,
   activeProjectId,
 }) => {
+  const { projects } = useProjectStore()
   const [title, setTitle] = useState('')
   const [content, setContent] = useState('')
   const [category, setCategory] = useState('Coding')
+  const [targetProjectId, setTargetProjectId] = useState(activeProjectId)
   const [isFavorite, setIsFavorite] = useState(false)
   const [isPinned, setIsPinned] = useState(false)
   const [isSubmitting, setIsSubmitting] = useState(false)
@@ -50,6 +54,7 @@ export const PromptEditorModal: React.FC<PromptEditorModalProps> = ({
       setTitle(prompt.title)
       setContent(prompt.content)
       setCategory(prompt.category || 'Coding')
+      setTargetProjectId(prompt.projectId || activeProjectId)
       setIsFavorite(prompt.isFavorite)
       setIsPinned(prompt.isPinned)
       setSaveStatus('saved')
@@ -57,13 +62,14 @@ export const PromptEditorModal: React.FC<PromptEditorModalProps> = ({
       setTitle('')
       setContent('')
       setCategory('Coding')
+      setTargetProjectId(activeProjectId)
       setIsFavorite(false)
       setIsPinned(false)
       setSaveStatus('idle')
     }
     setError('')
     isInitialMount.current = true
-  }, [prompt, isOpen])
+  }, [prompt, isOpen, activeProjectId])
 
   // Autosave for editing existing prompt (Section 14)
   const triggerAutosave = useCallback(() => {
@@ -82,6 +88,7 @@ export const PromptEditorModal: React.FC<PromptEditorModalProps> = ({
           title: trimmedTitle,
           content: trimmedContent,
           category,
+          projectId: targetProjectId,
           isFavorite,
           isPinned,
         })
@@ -90,7 +97,7 @@ export const PromptEditorModal: React.FC<PromptEditorModalProps> = ({
         setSaveStatus('idle')
       }
     }, 650)
-  }, [prompt, isOpen, title, content, category, isFavorite, isPinned, onSave])
+  }, [prompt, isOpen, title, content, category, targetProjectId, isFavorite, isPinned, onSave])
 
   useEffect(() => {
     if (isInitialMount.current) {
@@ -100,7 +107,7 @@ export const PromptEditorModal: React.FC<PromptEditorModalProps> = ({
     if (prompt) {
       triggerAutosave()
     }
-  }, [title, content, category, isFavorite, isPinned, prompt, triggerAutosave])
+  }, [title, content, category, targetProjectId, isFavorite, isPinned, prompt, triggerAutosave])
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -123,12 +130,13 @@ export const PromptEditorModal: React.FC<PromptEditorModalProps> = ({
           title: trimmedTitle,
           content: trimmedContent,
           category,
+          projectId: targetProjectId,
           isFavorite,
           isPinned,
         })
       } else {
         await onSave({
-          projectId: activeProjectId,
+          projectId: targetProjectId,
           title: trimmedTitle,
           content: trimmedContent,
           category,
@@ -152,9 +160,9 @@ export const PromptEditorModal: React.FC<PromptEditorModalProps> = ({
       maxWidth="lg"
     >
       <form onSubmit={handleSubmit} className="space-y-4">
-        {/* Title & Category Row */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          <div className="sm:col-span-2 space-y-1.5">
+        {/* Title, Category & Project Row */}
+        <div className="space-y-3">
+          <div className="space-y-1.5">
             <label className="text-xs font-medium text-text-primary">Title *</label>
             <Input
               value={title}
@@ -167,19 +175,34 @@ export const PromptEditorModal: React.FC<PromptEditorModalProps> = ({
             />
           </div>
 
-          <div className="space-y-1.5">
-            <label className="text-xs font-medium text-text-primary">Category</label>
-            <select
-              value={category}
-              onChange={(e) => setCategory(e.target.value)}
-              className="w-full bg-surface border border-border rounded-lg px-3 py-1.5 text-xs text-text-primary transition-colors outline-none focus:border-border-strong cursor-pointer"
-            >
-              {CATEGORIES.map((cat) => (
-                <option key={cat} value={cat}>
-                  {cat}
-                </option>
-              ))}
-            </select>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="space-y-1.5">
+              <label className="text-xs font-medium text-text-primary">Category</label>
+              <Select
+                value={category}
+                onChange={(e) => setCategory(e.target.value)}
+              >
+                {CATEGORIES.map((cat) => (
+                  <option key={cat} value={cat}>
+                    {cat}
+                  </option>
+                ))}
+              </Select>
+            </div>
+
+            <div className="space-y-1.5">
+              <label className="text-xs font-medium text-text-primary">Project</label>
+              <Select
+                value={targetProjectId}
+                onChange={(e) => setTargetProjectId(e.target.value)}
+              >
+                {projects.map((proj) => (
+                  <option key={proj.id} value={proj.id}>
+                    {proj.name}
+                  </option>
+                ))}
+              </Select>
+            </div>
           </div>
         </div>
 

@@ -62,6 +62,11 @@ textarea {
   -webkit-app-region: no-drag;
 }
 
+select option {
+  background-color: var(--surface);
+  color: var(--text-primary);
+}
+
 /* Minimal subtle scrollbar */
 ::-webkit-scrollbar {
   width: 5px;

@@ -15,6 +15,7 @@ interface SidebarProps {
   onOpenProjectFolder: () => void
   onEditProject: (project: Project) => void
   onDeleteProject: (project: Project) => void
+  onMovePromptToProject?: (promptId: string, targetProjectId: string) => void
 }
 
 export const Sidebar: React.FC<SidebarProps> = ({
@@ -23,12 +24,14 @@ export const Sidebar: React.FC<SidebarProps> = ({
   onOpenProjectFolder,
   onEditProject,
   onDeleteProject,
+  onMovePromptToProject,
 }) => {
   const { projects, activeProjectId, setActiveProjectId } = useProjectStore()
   const { prompts } = usePromptStore()
   const { openMarkdownFolder, syncAllPromptsMarkdown, isSyncingMarkdown } = useUIStore()
   const [menuOpenId, setMenuOpenId] = useState<string | null>(null)
   const [syncSuccess, setSyncSuccess] = useState(false)
+  const [dragOverProjectId, setDragOverProjectId] = useState<string | null>(null)
 
   const handleSyncAll = async () => {
     const count = await syncAllPromptsMarkdown(prompts, projects)
@@ -75,10 +78,34 @@ export const Sidebar: React.FC<SidebarProps> = ({
             const isActive = project.id === activeProjectId
             const isMenuOpen = menuOpenId === project.id
 
+            const isDragTarget = dragOverProjectId === project.id
+
             return (
               <div
                 key={project.id}
                 className="group relative flex items-center"
+                onDragOver={(e) => {
+                  if (e.dataTransfer.types.includes('application/prompt-sidecar-id')) {
+                    e.preventDefault()
+                    e.dataTransfer.dropEffect = 'move'
+                    if (dragOverProjectId !== project.id) {
+                      setDragOverProjectId(project.id)
+                    }
+                  }
+                }}
+                onDragLeave={(e) => {
+                  if (!e.currentTarget.contains(e.relatedTarget as Node)) {
+                    setDragOverProjectId(null)
+                  }
+                }}
+                onDrop={(e) => {
+                  e.preventDefault()
+                  setDragOverProjectId(null)
+                  const promptId = e.dataTransfer.getData('application/prompt-sidecar-id')
+                  if (promptId && onMovePromptToProject) {
+                    onMovePromptToProject(promptId, project.id)
+                  }
+                }}
               >
                 <button
                   type="button"
@@ -87,16 +114,18 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     setMenuOpenId(null)
                   }}
                   className={cn(
-                    'w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-left transition-colors cursor-pointer text-sm pr-7',
-                    isActive
+                    'w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-left transition-all cursor-pointer text-sm pr-7',
+                    isDragTarget
+                      ? 'bg-accent/15 text-accent ring-2 ring-accent border-transparent scale-[1.02] shadow-sm'
+                      : isActive
                       ? 'bg-background text-text-primary font-medium border border-border shadow-xs'
                       : 'text-text-secondary hover:bg-surface-hover hover:text-text-primary'
                   )}
                 >
                   <Folder
                     className={cn(
-                      'w-3.5 h-3.5 shrink-0',
-                      isActive ? 'text-text-primary' : 'text-text-muted'
+                      'w-3.5 h-3.5 shrink-0 transition-colors',
+                      isDragTarget ? 'text-accent' : isActive ? 'text-text-primary' : 'text-text-muted'
                     )}
                   />
                   <span className="truncate">{project.name}</span>
