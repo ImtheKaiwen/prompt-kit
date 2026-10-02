@@ -12,13 +12,15 @@ interface UIState {
   alwaysOnTop: boolean
   editorOpen: boolean
 
-  // Startup & Updates
+  // Startup, Updates & Markdown Workspace
   launchAtStartup: boolean
   githubRepo: string
   githubToken: string
   updateInfo: UpdateInfo | null
   isCheckingUpdate: boolean
   showUpdateModal: boolean
+  markdownPath: string
+  isSyncingMarkdown: boolean
 
   // Actions
   setTheme: (theme: ThemeMode) => void
@@ -36,6 +38,10 @@ interface UIState {
   installUpdate: () => void
   setShowUpdateModal: (open: boolean) => void
   setEditorOpen: (open: boolean) => void
+  loadMarkdownPath: () => Promise<void>
+  selectMarkdownFolder: () => Promise<string | undefined>
+  openMarkdownFolder: (subFolder?: string) => Promise<void>
+  syncAllPromptsMarkdown: (prompts: any[], projects: any[]) => Promise<number>
   initUI: () => Promise<() => void>
 }
 
@@ -65,6 +71,8 @@ export const useUIStore = create<UIState>((set, get) => ({
   updateInfo: null,
   isCheckingUpdate: false,
   showUpdateModal: false,
+  markdownPath: '',
+  isSyncingMarkdown: false,
 
   setTheme: (theme: ThemeMode) => {
     applyTheme(theme)
@@ -146,6 +154,43 @@ export const useUIStore = create<UIState>((set, get) => ({
   setShowUpdateModal: (showUpdateModal: boolean) => set({ showUpdateModal }),
   setEditorOpen: (editorOpen: boolean) => set({ editorOpen }),
 
+  loadMarkdownPath: async () => {
+    if (window.electronAPI?.io?.getMarkdownRootPath) {
+      const p = await window.electronAPI.io.getMarkdownRootPath()
+      set({ markdownPath: p })
+    }
+  },
+
+  selectMarkdownFolder: async () => {
+    if (window.electronAPI?.io?.selectMarkdownFolder) {
+      const res = await window.electronAPI.io.selectMarkdownFolder()
+      if (res.success && res.path) {
+        set({ markdownPath: res.path })
+        return res.path
+      }
+    }
+    return undefined
+  },
+
+  openMarkdownFolder: async (subFolder?: string) => {
+    if (window.electronAPI?.io?.openMarkdownFolder) {
+      await window.electronAPI.io.openMarkdownFolder(subFolder)
+    }
+  },
+
+  syncAllPromptsMarkdown: async (prompts: any[], projects: any[]) => {
+    if (!window.electronAPI?.io?.syncAllPrompts) return 0
+    set({ isSyncingMarkdown: true })
+    try {
+      const res = await window.electronAPI.io.syncAllPrompts(prompts, projects)
+      set({ isSyncingMarkdown: false })
+      return res.count || 0
+    } catch {
+      set({ isSyncingMarkdown: false })
+      return 0
+    }
+  },
+
   initUI: async () => {
     // 1. Theme
     const savedTheme = await storage.get<ThemeMode>('theme', 'system')
@@ -209,6 +254,13 @@ export const useUIStore = create<UIState>((set, get) => ({
           set({ alwaysOnTop: val })
         })
       )
+    }
+
+    // 8. Markdown root directory
+    if (window.electronAPI?.io?.getMarkdownRootPath) {
+      window.electronAPI.io.getMarkdownRootPath().then((p) => {
+        set({ markdownPath: p })
+      }).catch(() => {})
     }
 
     return () => {

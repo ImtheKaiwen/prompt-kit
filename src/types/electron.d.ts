@@ -30,6 +30,14 @@ export interface FileFilter {
   extensions: string[]
 }
 
+export interface SaveMarkdownResult {
+  success: boolean
+  filePath?: string
+  fileName?: string
+  folderPath?: string
+  error?: string
+}
+
 export interface ElectronIOAPI {
   exportFile(
     defaultFileName: string,
@@ -39,6 +47,20 @@ export interface ElectronIOAPI {
   importFile(
     filters: FileFilter[]
   ): Promise<{ success: boolean; content?: string; filePath?: string; error?: string }>
+  getMarkdownRootPath(): Promise<string>
+  setMarkdownRootPath(customPath: string): Promise<string>
+  selectMarkdownFolder(): Promise<{ success: boolean; path?: string }>
+  savePromptMarkdown(
+    prompt: any,
+    projectName?: string
+  ): Promise<SaveMarkdownResult>
+  syncAllPrompts(
+    prompts: any[],
+    projects: any[]
+  ): Promise<{ success: boolean; count: number; rootPath: string; error?: string }>
+  openMarkdownFolder(subFolder?: string): Promise<{ success: boolean; path: string }>
+  showPromptInFolder(filePath: string): Promise<boolean>
+  startDrag(filePath: string): void
 }
 
 export interface UpdateInfo {

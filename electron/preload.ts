@@ -63,6 +63,22 @@ const electronAPI = {
       ipcRenderer.invoke('io:export', defaultFileName, content, filters),
     importFile: (filters: { name: string; extensions: string[] }[]) =>
       ipcRenderer.invoke('io:import', filters),
+    getMarkdownRootPath: () =>
+      ipcRenderer.invoke('io:getMarkdownRootPath'),
+    setMarkdownRootPath: (customPath: string) =>
+      ipcRenderer.invoke('io:setMarkdownRootPath', customPath),
+    selectMarkdownFolder: () =>
+      ipcRenderer.invoke('io:selectMarkdownFolder'),
+    savePromptMarkdown: (prompt: any, projectName?: string) =>
+      ipcRenderer.invoke('io:savePromptMarkdown', prompt, projectName),
+    syncAllPrompts: (prompts: any[], projects: any[]) =>
+      ipcRenderer.invoke('io:syncAllPrompts', prompts, projects),
+    openMarkdownFolder: (subFolder?: string) =>
+      ipcRenderer.invoke('io:openMarkdownFolder', subFolder),
+    showPromptInFolder: (filePath: string) =>
+      ipcRenderer.invoke('io:showPromptInFolder', filePath),
+    startDrag: (filePath: string) =>
+      ipcRenderer.send('io:startDrag', filePath),
   },
   updater: {
     getStatus: () =>

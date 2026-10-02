@@ -1,8 +1,9 @@
 import React, { useState, useMemo } from 'react'
-import { Copy, Check, Star, Pin, Trash2, Edit3, Variable } from 'lucide-react'
+import { Copy, Check, Star, Pin, Trash2, Edit3, Variable, FileText, FolderOpen, FileDown } from 'lucide-react'
 import { Prompt } from '../../types/prompt'
 import { clipboard } from '../../services/clipboard'
 import { usePromptStore } from '../../stores/promptStore'
+import { useProjectStore } from '../../stores/projectStore'
 import { extractVariables } from '../../lib/variables'
 import { cn } from '../../lib/utils'
 
@@ -22,7 +23,9 @@ export const PromptCard: React.FC<PromptCardProps> = ({
   onRequestFillVariables,
 }) => {
   const [copied, setCopied] = useState(false)
+  const [savedMd, setSavedMd] = useState(false)
   const { toggleFavorite, togglePin, markAsUsed } = usePromptStore()
+  const { projects } = useProjectStore()
 
   const variables = useMemo(() => extractVariables(prompt.content), [prompt.content])
 
@@ -39,6 +42,40 @@ export const PromptCard: React.FC<PromptCardProps> = ({
       setCopied(true)
       await markAsUsed(prompt.id)
       setTimeout(() => setCopied(false), 1500)
+    }
+  }
+
+  const handleDragStart = async (e: React.DragEvent) => {
+    e.preventDefault()
+    if (!window.electronAPI?.io) return
+    const project = projects.find((p) => p.id === prompt.projectId)
+    const projectName = project?.name || 'General'
+    const res = await window.electronAPI.io.savePromptMarkdown(prompt, projectName)
+    if (res.success && res.filePath) {
+      window.electronAPI.io.startDrag(res.filePath)
+    }
+  }
+
+  const handleSaveMarkdown = async (e: React.MouseEvent) => {
+    e.stopPropagation()
+    if (!window.electronAPI?.io) return
+    const project = projects.find((p) => p.id === prompt.projectId)
+    const projectName = project?.name || 'General'
+    const res = await window.electronAPI.io.savePromptMarkdown(prompt, projectName)
+    if (res.success) {
+      setSavedMd(true)
+      setTimeout(() => setSavedMd(false), 1500)
+    }
+  }
+
+  const handleShowInFolder = async (e: React.MouseEvent) => {
+    e.stopPropagation()
+    if (!window.electronAPI?.io) return
+    const project = projects.find((p) => p.id === prompt.projectId)
+    const projectName = project?.name || 'General'
+    const res = await window.electronAPI.io.savePromptMarkdown(prompt, projectName)
+    if (res.success && res.filePath) {
+      window.electronAPI.io.showPromptInFolder(res.filePath)
     }
   }
 
@@ -67,6 +104,22 @@ export const PromptCard: React.FC<PromptCardProps> = ({
           <div className="flex items-center gap-1 shrink-0">
             {/* Hover actions */}
             <div className="opacity-0 group-hover:opacity-100 transition-opacity flex items-center gap-0.5 mr-1">
+              <button
+                type="button"
+                onClick={handleShowInFolder}
+                title="Klasörde Göster (Explorer)"
+                className="p-1 rounded text-text-muted hover:text-text-primary hover:bg-background transition-colors cursor-pointer"
+              >
+                <FolderOpen className="w-3 h-3" />
+              </button>
+              <button
+                type="button"
+                onClick={handleSaveMarkdown}
+                title="Markdown Olarak Kaydet (.md)"
+                className="p-1 rounded text-text-muted hover:text-text-primary hover:bg-background transition-colors cursor-pointer"
+              >
+                <FileDown className="w-3 h-3" />
+              </button>
               <button
                 type="button"
                 onClick={() => togglePin(prompt.id)}
@@ -118,44 +171,60 @@ export const PromptCard: React.FC<PromptCardProps> = ({
         </p>
       </div>
 
-      {/* Card Footer: Category, Variables badge & Copy button */}
-      <div className="flex items-center justify-between pt-2 border-t border-border/60">
-        <div className="flex items-center gap-1.5 flex-wrap">
+      {/* Card Footer: Category, Variables badge & Actions */}
+      <div className="flex items-center justify-between pt-2 border-t border-border/60 gap-2">
+        <div className="flex items-center gap-1.5 flex-wrap min-w-0">
           {prompt.category && (
-            <span className="text-[11px] px-2 py-0.5 rounded bg-background border border-border text-text-muted font-medium">
+            <span className="text-[11px] px-2 py-0.5 rounded bg-background border border-border text-text-muted font-medium truncate max-w-[120px]">
               {prompt.category}
             </span>
           )}
           {variables.length > 0 && (
-            <span className="text-[10px] px-1.5 py-0.5 rounded bg-background border border-border text-text-secondary font-mono flex items-center gap-1">
+            <span className="text-[10px] px-1.5 py-0.5 rounded bg-background border border-border text-text-secondary font-mono flex items-center gap-1 shrink-0">
               <Variable className="w-2.5 h-2.5" />
               {variables.length} {variables.length === 1 ? 'var' : 'vars'}
             </span>
           )}
         </div>
 
-        <button
-          type="button"
-          onClick={handleCopy}
-          className={cn(
-            'inline-flex items-center gap-1.5 px-3 py-1 rounded-md text-xs font-medium transition-all cursor-pointer border',
-            copied
-              ? 'bg-accent text-background border-accent'
-              : 'bg-background hover:bg-surface text-text-primary border-border hover:border-border-strong'
-          )}
-        >
-          {copied ? (
-            <>
-              <Check className="w-3 h-3" />
-              <span>Copied</span>
-            </>
-          ) : (
-            <>
-              <Copy className="w-3 h-3 text-text-secondary" />
-              <span>{variables.length > 0 ? 'Fill & Copy' : 'Copy'}</span>
-            </>
-          )}
-        </button>
+        <div className="flex items-center gap-1.5 shrink-0">
+          {/* Native Drag & Drop .md file into IDE / Explorer */}
+          <div
+            draggable
+            onDragStart={handleDragStart}
+            onClick={handleSaveMarkdown}
+            title="IDE veya Proje Klasörüne Sürükle (.md) / Tıkla ve Kaydet"
+            className="inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-medium bg-background hover:bg-surface text-text-secondary hover:text-text-primary border border-border hover:border-accent/40 cursor-grab active:cursor-grabbing transition-all select-none shadow-2xs group/drag"
+          >
+            <FileText className="w-3 h-3 text-accent group-hover/drag:scale-110 transition-transform" />
+            <span className="font-mono text-[10px] text-text-muted group-hover/drag:text-text-primary">
+              {savedMd ? 'Kaydedildi ✓' : '.md Sürükle'}
+            </span>
+          </div>
+
+          <button
+            type="button"
+            onClick={handleCopy}
+            className={cn(
+              'inline-flex items-center gap-1.5 px-3 py-1 rounded-md text-xs font-medium transition-all cursor-pointer border',
+              copied
+                ? 'bg-accent text-background border-accent'
+                : 'bg-background hover:bg-surface text-text-primary border-border hover:border-border-strong'
+            )}
+          >
+            {copied ? (
+              <>
+                <Check className="w-3 h-3" />
+                <span>Copied</span>
+              </>
+            ) : (
+              <>
+                <Copy className="w-3 h-3 text-text-secondary" />
+                <span>{variables.length > 0 ? 'Fill & Copy' : 'Copy'}</span>
+              </>
+            )}
+          </button>
+        </div>
       </div>
     </div>
   )

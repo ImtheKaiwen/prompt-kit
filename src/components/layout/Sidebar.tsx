@@ -1,6 +1,8 @@
 import React, { useState } from 'react'
-import { Folder, Plus, Settings, Sparkles, MoreVertical, Edit2, Trash2 } from 'lucide-react'
+import { Folder, Plus, Settings, Sparkles, MoreVertical, Edit2, Trash2, FolderOpen, RefreshCw } from 'lucide-react'
 import { useProjectStore } from '../../stores/projectStore'
+import { usePromptStore } from '../../stores/promptStore'
+import { useUIStore } from '../../stores/uiStore'
 import { Project } from '../../types/project'
 import { cn } from '../../lib/utils'
 
@@ -21,7 +23,18 @@ export const Sidebar: React.FC<SidebarProps> = ({
   onDeleteProject,
 }) => {
   const { projects, activeProjectId, setActiveProjectId } = useProjectStore()
+  const { prompts } = usePromptStore()
+  const { openMarkdownFolder, syncAllPromptsMarkdown, isSyncingMarkdown } = useUIStore()
   const [menuOpenId, setMenuOpenId] = useState<string | null>(null)
+  const [syncSuccess, setSyncSuccess] = useState(false)
+
+  const handleSyncAll = async () => {
+    const count = await syncAllPromptsMarkdown(prompts, projects)
+    if (count >= 0) {
+      setSyncSuccess(true)
+      setTimeout(() => setSyncSuccess(false), 2000)
+    }
+  }
 
   return (
     <aside className="w-[230px] h-full bg-surface border-r border-border flex flex-col justify-between shrink-0 select-none text-xs">
@@ -111,6 +124,19 @@ export const Sidebar: React.FC<SidebarProps> = ({
                         onClick={(e) => {
                           e.stopPropagation()
                           setMenuOpenId(null)
+                          openMarkdownFolder(project.name)
+                        }}
+                        className="w-full flex items-center gap-1.5 px-2.5 py-1 text-xs text-text-secondary hover:text-text-primary hover:bg-surface-hover text-left cursor-pointer"
+                        title="Bu projenin Markdown dosyalarını klasörde gösterir"
+                      >
+                        <FolderOpen className="w-3 h-3 text-accent" />
+                        <span>.md Klasörü</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation()
+                          setMenuOpenId(null)
                           onEditProject(project)
                         }}
                         className="w-full flex items-center gap-1.5 px-2.5 py-1 text-xs text-text-secondary hover:text-text-primary hover:bg-surface-hover text-left cursor-pointer"
@@ -147,6 +173,37 @@ export const Sidebar: React.FC<SidebarProps> = ({
           <Plus className="w-3.5 h-3.5" />
           <span>New Project</span>
         </button>
+
+        {/* Markdown Files Workspace Section */}
+        <div className="mt-4 pt-3 border-t border-border/70 space-y-1">
+          <div className="px-2 py-0.5 flex items-center justify-between text-text-muted font-medium uppercase tracking-wider text-[10px]">
+            <span>Markdown Workspace</span>
+            <span className="text-[10px] text-accent font-mono font-medium">.md</span>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => openMarkdownFolder()}
+            title="Genel ve projeye özel tüm .md dosyalarının tutulduğu ana dizini açar"
+            className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-text-secondary hover:text-text-primary hover:bg-surface-hover transition-colors cursor-pointer text-xs"
+          >
+            <FolderOpen className="w-3.5 h-3.5 text-accent" />
+            <span className="truncate">Klasörü Aç (Explorer)</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={handleSyncAll}
+            disabled={isSyncingMarkdown}
+            title="Tüm promptları Genel ve Proje klasörlerine .md olarak kaydeder / günceller"
+            className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-text-secondary hover:text-text-primary hover:bg-surface-hover transition-colors cursor-pointer text-xs disabled:opacity-50"
+          >
+            <RefreshCw className={cn("w-3.5 h-3.5 text-text-muted", isSyncingMarkdown && "animate-spin text-accent")} />
+            <span className="truncate">
+              {isSyncingMarkdown ? 'Eşitleniyor...' : syncSuccess ? 'Eşitlendi ✓' : 'Tümünü .md Eşitle'}
+            </span>
+          </button>
+        </div>
       </div>
 
       {/* Footer / Settings */}

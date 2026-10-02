@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 import { Prompt, CreatePromptInput, UpdatePromptInput } from '../types/prompt'
 import { storage } from '../services/storage'
+import { useProjectStore } from './projectStore'
 
 interface PromptState {
   prompts: Prompt[]
@@ -40,23 +41,42 @@ export const usePromptStore = create<PromptState>((set, get) => ({
     await storage.set('prompts', updatedPrompts)
     set({ prompts: updatedPrompts })
 
+    // Auto-save markdown file in background
+    if (window.electronAPI?.io?.savePromptMarkdown) {
+      const projects = useProjectStore.getState().projects
+      const proj = projects.find((p) => p.id === newPrompt.projectId)
+      const projName = proj ? proj.name : 'General'
+      window.electronAPI.io.savePromptMarkdown(newPrompt, projName).catch(() => {})
+    }
+
     return newPrompt
   },
 
   updatePrompt: async (id, input) => {
     const now = new Date().toISOString()
-    const updatedPrompts = get().prompts.map((p) =>
-      p.id === id
-        ? {
-            ...p,
-            ...input,
-            updatedAt: now,
-          }
-        : p
-    )
+    let savedPrompt: Prompt | null = null
+    const updatedPrompts = get().prompts.map((p) => {
+      if (p.id === id) {
+        savedPrompt = {
+          ...p,
+          ...input,
+          updatedAt: now,
+        }
+        return savedPrompt
+      }
+      return p
+    })
 
     await storage.set('prompts', updatedPrompts)
     set({ prompts: updatedPrompts })
+
+    // Auto-save markdown file in background
+    if (savedPrompt && window.electronAPI?.io?.savePromptMarkdown) {
+      const projects = useProjectStore.getState().projects
+      const proj = projects.find((p) => p.id === (savedPrompt as Prompt).projectId)
+      const projName = proj ? proj.name : 'General'
+      window.electronAPI.io.savePromptMarkdown(savedPrompt, projName).catch(() => {})
+    }
   },
 
   deletePrompt: async (id) => {

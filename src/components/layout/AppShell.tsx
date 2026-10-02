@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState, useRef } from 'react'
-import { Plus, RefreshCw, Sparkles, Check } from 'lucide-react'
+import { Plus, RefreshCw, Sparkles, Check, FolderOpen, FileText } from 'lucide-react'
 import { TopBar } from './TopBar'
 import { Sidebar } from './Sidebar'
 import { SearchInput } from '../search/SearchInput'
@@ -38,6 +38,11 @@ export const AppShell: React.FC = () => {
     checkForUpdates,
     downloadUpdate,
     installUpdate,
+    markdownPath,
+    selectMarkdownFolder,
+    openMarkdownFolder,
+    syncAllPromptsMarkdown,
+    isSyncingMarkdown,
   } = useUIStore()
 
   const {
@@ -64,6 +69,7 @@ export const AppShell: React.FC = () => {
   // Keyboard navigation & copy feedback state
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null)
   const [copyFeedback, setCopyFeedback] = useState<string | null>(null)
+  const [markdownSyncMsg, setMarkdownSyncMsg] = useState<string | null>(null)
 
   // Modal States
   const [isProjectModalOpen, setIsProjectModalOpen] = useState(false)
@@ -595,6 +601,69 @@ export const AppShell: React.FC = () => {
                   )}
                   {updateInfo?.status === 'error' && (
                     <p className="text-[11px] text-red-500">{updateInfo.error}</p>
+                  )}
+                </div>
+              </div>
+
+              {/* Markdown Workspace Section */}
+              <div className="space-y-2.5 pt-2 border-t border-border">
+                <div className="flex items-center justify-between">
+                  <span className="font-medium text-text-muted uppercase text-[10px] tracking-wider">
+                    Markdown Workspace (.md)
+                  </span>
+                </div>
+
+                <div className="space-y-2 bg-background p-2.5 rounded-lg border border-border">
+                  <p className="text-[11px] text-text-secondary leading-relaxed">
+                    Promptlarınız yerel diskte <span className="text-text-primary font-mono text-[10px]">Genel/</span> ve <span className="text-text-primary font-mono text-[10px]">[Proje]/</span> klasörlerinde <span className="text-text-primary font-mono text-[10px]">.md</span> dosyaları olarak saklanır. Kartlardaki sürükleme butonuyla VS Code / Cursor içine doğrudan bırakabilirsiniz.
+                  </p>
+
+                  <div className="flex items-center gap-1.5 text-[11px] font-mono bg-surface px-2 py-1.5 rounded border border-border text-text-muted overflow-hidden">
+                    <FileText className="w-3.5 h-3.5 shrink-0 text-text-primary" />
+                    <span className="truncate" title={markdownPath}>{markdownPath || 'Varsayılan Belgeler Klasörü'}</span>
+                  </div>
+
+                  <div className="flex items-center gap-2 pt-1 flex-wrap">
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="secondary"
+                      onClick={() => openMarkdownFolder()}
+                      className="gap-1.5 cursor-pointer text-xs"
+                    >
+                      <FolderOpen className="w-3 h-3" />
+                      <span>Klasörü Aç</span>
+                    </Button>
+
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="secondary"
+                      onClick={() => selectMarkdownFolder()}
+                      className="gap-1.5 cursor-pointer text-xs"
+                    >
+                      <span>Değiştir</span>
+                    </Button>
+
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="secondary"
+                      onClick={async () => {
+                        const count = await syncAllPromptsMarkdown(prompts, projects)
+                        setMarkdownSyncMsg(`${count} dosya eşitlendi!`)
+                        setTimeout(() => setMarkdownSyncMsg(null), 3000)
+                      }}
+                      disabled={isSyncingMarkdown}
+                      className="gap-1.5 cursor-pointer text-xs ml-auto"
+                    >
+                      <RefreshCw className={`w-3 h-3 ${isSyncingMarkdown ? 'animate-spin' : ''}`} />
+                      <span>{isSyncingMarkdown ? 'Eşitleniyor...' : 'Tümünü Eşitle'}</span>
+                    </Button>
+                  </div>
+
+                  {markdownSyncMsg && (
+                    <p className="text-[11px] text-green-500 font-medium">{markdownSyncMsg}</p>
                   )}
                 </div>
               </div>

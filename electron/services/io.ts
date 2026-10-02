@@ -1,10 +1,32 @@
-import { dialog, BrowserWindow } from 'electron'
+import { dialog, BrowserWindow, app, shell, nativeImage, NativeImage, IpcMainEvent } from 'electron'
 import fs from 'node:fs/promises'
+import fsSync from 'node:fs'
+import path from 'node:path'
 import { getMainWindow } from '../windows/mainWindow'
+import { storageService } from './storage'
 
 export interface FileFilter {
   name: string
   extensions: string[]
+}
+
+export interface PromptMarkdownItem {
+  id: string
+  title: string
+  content: string
+  category?: string
+  projectId?: string
+  projectName?: string
+  createdAt?: string
+  updatedAt?: string
+}
+
+export interface SaveMarkdownResult {
+  success: boolean
+  filePath?: string
+  fileName?: string
+  folderPath?: string
+  error?: string
 }
 
 export class IOService {
@@ -53,6 +75,209 @@ export class IOService {
     } catch (err) {
       return { success: false, error: String(err) }
     }
+  }
+
+  public getMarkdownRootPath(): string {
+    const custom = storageService.get<string>('settings.markdownPath', '')
+    if (custom && custom.trim()) {
+      const trimmed = custom.trim()
+      try {
+        if (!fsSync.existsSync(trimmed)) {
+          fsSync.mkdirSync(trimmed, { recursive: true })
+        }
+        return trimmed
+      } catch {
+        // Fallback to default
+      }
+    }
+
+    const defaultPath = path.join(app.getPath('documents'), 'Prompt Sidecar Prompts')
+    try {
+      if (!fsSync.existsSync(defaultPath)) {
+        fsSync.mkdirSync(defaultPath, { recursive: true })
+      }
+    } catch (e) {
+      console.error('Failed to create default markdown directory:', e)
+    }
+    return defaultPath
+  }
+
+  public async setMarkdownRootPath(customPath: string): Promise<string> {
+    const target = customPath.trim()
+    if (target) {
+      await fs.mkdir(target, { recursive: true })
+      await storageService.set('settings.markdownPath', target)
+    } else {
+      await storageService.delete('settings.markdownPath')
+    }
+    return this.getMarkdownRootPath()
+  }
+
+  public async selectMarkdownFolder(): Promise<{ success: boolean; path?: string }> {
+    const win = getMainWindow() || BrowserWindow.getFocusedWindow()
+    const result = await dialog.showOpenDialog(win!, {
+      title: 'Select Prompts Markdown Directory',
+      properties: ['openDirectory', 'createDirectory'],
+      defaultPath: this.getMarkdownRootPath(),
+    })
+
+    if (result.canceled || !result.filePaths || result.filePaths.length === 0) {
+      return { success: false }
+    }
+
+    const selected = result.filePaths[0]
+    await this.setMarkdownRootPath(selected)
+    return { success: true, path: selected }
+  }
+
+  public sanitizeName(name: string, fallback = 'Untitled'): string {
+    const clean = (name || '').replace(/[\\/:*?"<>|]/g, '_').trim()
+    return clean || fallback
+  }
+
+  public generateMarkdown(prompt: PromptMarkdownItem, projectName?: string): string {
+    const safeTitle = prompt.title || 'Untitled Prompt'
+    const safeProject = projectName || prompt.projectName || 'General'
+    const safeCategory = prompt.category || ''
+    const safeDate = prompt.updatedAt || new Date().toISOString()
+
+    return `---
+title: "${safeTitle.replace(/"/g, '\\"')}"
+project: "${safeProject.replace(/"/g, '\\"')}"
+category: "${safeCategory.replace(/"/g, '\\"')}"
+updatedAt: "${safeDate}"
+---
+
+${prompt.content || ''}
+`
+  }
+
+  public async savePromptMarkdown(
+    prompt: PromptMarkdownItem,
+    projectName?: string
+  ): Promise<SaveMarkdownResult> {
+    try {
+      const rootPath = this.getMarkdownRootPath()
+      const safeProjectName = this.sanitizeName(projectName || prompt.projectName || 'General', 'General')
+      const targetDir = path.join(rootPath, safeProjectName)
+
+      await fs.mkdir(targetDir, { recursive: true })
+
+      const safeTitle = this.sanitizeName(prompt.title, `Prompt_${prompt.id.slice(-6)}`)
+      const fileName = `${safeTitle}.md`
+      const filePath = path.join(targetDir, fileName)
+      const content = this.generateMarkdown(prompt, safeProjectName)
+
+      await fs.writeFile(filePath, content, 'utf-8')
+
+      return {
+        success: true,
+        filePath,
+        fileName,
+        folderPath: targetDir,
+      }
+    } catch (err) {
+      return {
+        success: false,
+        error: String(err),
+      }
+    }
+  }
+
+  public async syncAllPrompts(
+    prompts: PromptMarkdownItem[],
+    projects: Array<{ id: string; name: string }>
+  ): Promise<{ success: boolean; count: number; rootPath: string; error?: string }> {
+    try {
+      const projectMap = new Map<string, string>()
+      projects.forEach((p) => {
+        projectMap.set(p.id, p.name)
+      })
+
+      let count = 0
+      for (const prompt of prompts) {
+        const projectName = prompt.projectId ? projectMap.get(prompt.projectId) || 'General' : 'General'
+        await this.savePromptMarkdown(prompt, projectName)
+        count++
+      }
+
+      return {
+        success: true,
+        count,
+        rootPath: this.getMarkdownRootPath(),
+      }
+    } catch (err) {
+      return {
+        success: false,
+        count: 0,
+        rootPath: this.getMarkdownRootPath(),
+        error: String(err),
+      }
+    }
+  }
+
+  public async openMarkdownFolder(subFolder?: string): Promise<{ success: boolean; path: string }> {
+    const root = this.getMarkdownRootPath()
+    let target = root
+    if (subFolder && subFolder.trim()) {
+      const safeSub = this.sanitizeName(subFolder.trim(), '')
+      const candidate = path.isAbsolute(subFolder) ? subFolder : path.join(root, safeSub)
+      if (fsSync.existsSync(candidate)) {
+        target = candidate
+      }
+    }
+
+    try {
+      if (!fsSync.existsSync(target)) {
+        fsSync.mkdirSync(target, { recursive: true })
+      }
+      await shell.openPath(target)
+      return { success: true, path: target }
+    } catch {
+      return { success: false, path: target }
+    }
+  }
+
+  public showPromptInFolder(filePath: string): boolean {
+    if (filePath && fsSync.existsSync(filePath)) {
+      shell.showItemInFolder(filePath)
+      return true
+    }
+    return false
+  }
+
+  private dragIconCache?: NativeImage
+
+  private getDragIcon(): NativeImage {
+    if (this.dragIconCache) return this.dragIconCache
+
+    const candidates = [
+      path.join(app.getAppPath(), 'dist/logo/prompt-sidecar-logo-black-transparent.png'),
+      path.join(app.getAppPath(), 'public/logo/prompt-sidecar-logo-black-transparent.png'),
+      path.join(__dirname, '../public/logo/prompt-sidecar-logo-black-transparent.png'),
+      path.join(process.resourcesPath, 'dist/logo/prompt-sidecar-logo-black-transparent.png'),
+      path.join(process.resourcesPath, 'public/logo/prompt-sidecar-logo-black-transparent.png'),
+    ]
+
+    const iconPath = candidates.find((p) => fsSync.existsSync(p))
+    if (iconPath) {
+      try {
+        this.dragIconCache = nativeImage.createFromPath(iconPath).resize({ width: 32, height: 32 })
+        return this.dragIconCache
+      } catch {}
+    }
+
+    this.dragIconCache = nativeImage.createEmpty()
+    return this.dragIconCache
+  }
+
+  public startDrag(event: IpcMainEvent, filePath: string): void {
+    if (!filePath || !fsSync.existsSync(filePath)) return
+
+    event.sender.startDrag({
+      file: filePath,
+      icon: this.getDragIcon(),
+    })
   }
 }
 
