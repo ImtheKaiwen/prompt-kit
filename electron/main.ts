@@ -18,6 +18,8 @@ import { initTray, destroyTray } from './services/tray'
 import { registerGlobalShortcuts, unregisterGlobalShortcuts } from './services/shortcuts'
 import { updaterService } from './services/updater'
 
+import path from 'node:path'
+
 // Register all IPC handlers
 function registerAllIPC(): void {
   registerStorageIPC()
@@ -26,6 +28,13 @@ function registerAllIPC(): void {
   registerIOIPC()
   registerUpdaterIPC()
   registerStartupIPC()
+}
+
+// In development mode, use a separate userData path so it never conflicts with the installed app
+if (!app.isPackaged) {
+  try {
+    app.setPath('userData', path.join(app.getPath('appData'), 'prompt-sidecar-dev'))
+  } catch {}
 }
 
 // Enforce single instance lock

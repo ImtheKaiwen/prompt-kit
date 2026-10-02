@@ -2,8 +2,11 @@ import { dialog, BrowserWindow, app, shell, nativeImage, NativeImage, IpcMainEve
 import fs from 'node:fs/promises'
 import fsSync from 'node:fs'
 import path from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { getMainWindow } from '../windows/mainWindow'
 import { storageService } from './storage'
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url))
 
 export interface FileFilter {
   name: string
