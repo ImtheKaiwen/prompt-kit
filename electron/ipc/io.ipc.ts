@@ -54,15 +54,24 @@ export function registerIOIPC(): void {
     }
   )
 
-  ipcMain.handle('io:readTextFile', async (_event, filePath: string) => {
-    try {
-      const fs = await import('node:fs/promises')
-      const content = await fs.readFile(filePath, 'utf-8')
-      return { success: true, content }
-    } catch (err) {
-      return { success: false, error: String(err) }
-    }
+  ipcMain.handle('io:selectProjectFolder', async () => {
+    return await ioService.selectProjectFolder()
   })
+
+  ipcMain.handle('io:scanProjectFolderMarkdown', async (_event, folderPath: string) => {
+    return await ioService.scanProjectFolderMarkdown(folderPath)
+  })
+
+  ipcMain.handle('io:moveProjectMarkdownToDocs', async (_event, folderPath: string) => {
+    return await ioService.moveProjectMarkdownToDocs(folderPath)
+  })
+
+  ipcMain.handle(
+    'io:saveToProjectDocs',
+    async (_event, folderPath: string, fileName: string, content: string) => {
+      return await ioService.saveToProjectDocs(folderPath, fileName, content)
+    }
+  )
 
   ipcMain.on('io:startDrag', (event, filePath: string) => {
     ioService.startDrag(event, filePath)

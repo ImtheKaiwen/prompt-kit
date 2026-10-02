@@ -1,5 +1,5 @@
 import React, { useState } from 'react'
-import { Folder, Plus, Settings, Sparkles, MoreVertical, Edit2, Trash2, FolderOpen, RefreshCw } from 'lucide-react'
+import { Folder, Plus, Settings, Sparkles, MoreVertical, Edit2, Trash2, FolderOpen, RefreshCw, FolderInput } from 'lucide-react'
 import { useProjectStore } from '../../stores/projectStore'
 import { usePromptStore } from '../../stores/promptStore'
 import { useUIStore } from '../../stores/uiStore'
@@ -12,6 +12,7 @@ import logoWhite from '../../public/logo/prompt-sidecar-logo-white-transparent.p
 interface SidebarProps {
   onOpenSettings: () => void
   onNewProject: () => void
+  onOpenProjectFolder: () => void
   onEditProject: (project: Project) => void
   onDeleteProject: (project: Project) => void
 }
@@ -19,6 +20,7 @@ interface SidebarProps {
 export const Sidebar: React.FC<SidebarProps> = ({
   onOpenSettings,
   onNewProject,
+  onOpenProjectFolder,
   onEditProject,
   onDeleteProject,
 }) => {
@@ -164,15 +166,27 @@ export const Sidebar: React.FC<SidebarProps> = ({
           })}
         </div>
 
-        {/* + New Project Button */}
-        <button
-          type="button"
-          onClick={onNewProject}
-          className="mt-2 w-full flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-text-muted hover:text-text-primary hover:bg-surface-hover transition-colors text-xs cursor-pointer border border-dashed border-border"
-        >
-          <Plus className="w-3.5 h-3.5" />
-          <span>New Project</span>
-        </button>
+        {/* Project Action Buttons */}
+        <div className="mt-2 flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={onNewProject}
+            className="flex-1 flex items-center justify-center gap-1.5 px-2 py-1.5 rounded-lg text-text-muted hover:text-text-primary hover:bg-surface-hover transition-colors text-xs cursor-pointer border border-dashed border-border"
+          >
+            <Plus className="w-3.5 h-3.5" />
+            <span>Yeni Proje</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={onOpenProjectFolder}
+            title="Bilgisayarınızdan var olan bir proje klasörünü açın ve içindeki tüm .md dosyalarını otomatik içe aktarın"
+            className="flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-lg text-text-muted hover:text-text-primary hover:bg-surface-hover transition-colors text-xs cursor-pointer border border-border bg-surface/50"
+          >
+            <FolderInput className="w-3.5 h-3.5 text-accent" />
+            <span>Klasör Aç</span>
+          </button>
+        </div>
 
         {/* Markdown Files Workspace Section */}
         <div className="mt-4 pt-3 border-t border-border/70 space-y-1">

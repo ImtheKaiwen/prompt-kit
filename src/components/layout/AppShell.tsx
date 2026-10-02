@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState, useRef } from 'react'
-import { Plus, RefreshCw, Sparkles, Check, FolderOpen, FileText } from 'lucide-react'
+import { Plus, RefreshCw, Sparkles, Check, FolderOpen, FileText, FolderArchive } from 'lucide-react'
 import { TopBar } from './TopBar'
 import { Sidebar } from './Sidebar'
 import { SearchInput } from '../search/SearchInput'
@@ -51,6 +51,7 @@ export const AppShell: React.FC = () => {
   const {
     projects,
     activeProjectId,
+    setActiveProjectId,
     loadProjects,
     createProject,
     updateProject,
@@ -160,6 +161,75 @@ export const AppShell: React.FC = () => {
 
     if (importedCount > 0) {
       triggerCopyNotification(`${importedCount} Markdown prompt eklendi!`)
+    }
+  }
+
+  // Open existing project folder from disk & auto-scan markdown files
+  const handleOpenProjectFolder = async () => {
+    if (!window.electronAPI?.io?.selectProjectFolder) return
+    const res = await window.electronAPI.io.selectProjectFolder()
+    if (res.canceled || !res.folderPath) return
+
+    const folderName = res.folderName || 'Proje'
+    const folderPath = res.folderPath
+
+    // Check if project with this folderPath already exists
+    let targetProject = projects.find((p) => p.folderPath === folderPath)
+    if (!targetProject) {
+      targetProject = await createProject({
+        name: folderName,
+        description: folderPath,
+        folderPath: folderPath,
+      })
+    } else {
+      setActiveProjectId(targetProject.id)
+    }
+
+    // Scan for markdown files
+    if (window.electronAPI.io.scanProjectFolderMarkdown) {
+      const scanRes = await window.electronAPI.io.scanProjectFolderMarkdown(folderPath)
+      if (scanRes.success && scanRes.files.length > 0) {
+        let imported = 0
+        const existingTitles = new Set(
+          prompts
+            .filter((p) => p.projectId === targetProject?.id)
+            .map((p) => p.title.toLowerCase())
+        )
+
+        for (const file of scanRes.files) {
+          const parsed = parseMarkdownPrompt(file.fileName, file.content)
+          if (!existingTitles.has(parsed.title.toLowerCase())) {
+            await createPrompt({
+              title: parsed.title,
+              content: parsed.content,
+              category: parsed.category || 'Docs',
+              projectId: targetProject.id,
+              isFavorite: false,
+              isPinned: false,
+            })
+            existingTitles.add(parsed.title.toLowerCase())
+            imported++
+          }
+        }
+
+        triggerCopyNotification(
+          `"${folderName}" klasöründen ${imported > 0 ? imported : scanRes.files.length} markdown dosyası yüklendi!`
+        )
+      } else {
+        triggerCopyNotification(`"${folderName}" projesi açıldı (Markdown bulunamadı)`)
+      }
+    }
+  }
+
+  // Move project markdown files into docs/
+  const handleMoveToDocs = async () => {
+    if (!activeProject?.folderPath || !window.electronAPI?.io?.moveProjectMarkdownToDocs) return
+
+    const res = await window.electronAPI.io.moveProjectMarkdownToDocs(activeProject.folderPath)
+    if (res.success) {
+      triggerCopyNotification(`${res.movedCount} dosya docs/ klasörüne taşındı!`)
+    } else if (res.error) {
+      triggerCopyNotification(`Hata: ${res.error}`)
     }
   }
 
@@ -426,6 +496,7 @@ export const AppShell: React.FC = () => {
               setEditingProject(null)
               setIsProjectModalOpen(true)
             }}
+            onOpenProjectFolder={handleOpenProjectFolder}
             onEditProject={(project) => {
               setEditingProject(project)
               setIsProjectModalOpen(true)
@@ -441,13 +512,38 @@ export const AppShell: React.FC = () => {
           {/* Main Top Header */}
           <div className="p-3 sm:p-4 pb-2 border-b border-border/80 flex flex-col gap-2.5">
             <div className="flex items-center justify-between gap-2">
-              <div className="flex items-baseline gap-2 min-w-0">
-                <h1 className="text-base sm:text-lg font-semibold text-text-primary tracking-tight truncate">
-                  {activeProject ? activeProject.name : 'All Projects'}
-                </h1>
-                <span className="text-xs text-text-muted shrink-0 font-mono">
-                  {displayedPrompts.length}
-                </span>
+              <div className="flex items-center gap-2 min-w-0 flex-wrap">
+                <div className="flex items-baseline gap-2 min-w-0">
+                  <h1 className="text-base sm:text-lg font-semibold text-text-primary tracking-tight truncate">
+                    {activeProject ? activeProject.name : 'All Projects'}
+                  </h1>
+                  <span className="text-xs text-text-muted shrink-0 font-mono">
+                    {displayedPrompts.length}
+                  </span>
+                </div>
+
+                {activeProject?.folderPath && (
+                  <div className="flex items-center gap-1.5 ml-1">
+                    <span
+                      title={activeProject.folderPath}
+                      className="hidden md:inline-flex items-center gap-1 text-[11px] font-mono text-text-muted bg-surface px-2 py-0.5 rounded border border-border max-w-[180px] truncate"
+                    >
+                      <FolderOpen className="w-3 h-3 text-accent shrink-0" />
+                      <span className="truncate">{activeProject.folderPath}</span>
+                    </span>
+
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      onClick={handleMoveToDocs}
+                      title="Bu projedeki tüm .md dosyalarını docs/ klasörüne topla ve taşı"
+                      className="gap-1.5 cursor-pointer text-xs h-7 px-2.5 bg-surface hover:bg-surface-hover"
+                    >
+                      <FolderArchive className="w-3.5 h-3.5 text-accent" />
+                      <span>docs/'a Taşı</span>
+                    </Button>
+                  </div>
+                )}
               </div>
 
               <div className="flex items-center gap-2 shrink-0">

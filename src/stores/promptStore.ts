@@ -42,11 +42,18 @@ export const usePromptStore = create<PromptState>((set, get) => ({
     set({ prompts: updatedPrompts })
 
     // Auto-save markdown file in background
-    if (window.electronAPI?.io?.savePromptMarkdown) {
+    if (window.electronAPI?.io) {
       const projects = useProjectStore.getState().projects
       const proj = projects.find((p) => p.id === newPrompt.projectId)
       const projName = proj ? proj.name : 'General'
       window.electronAPI.io.savePromptMarkdown(newPrompt, projName).catch(() => {})
+
+      // If project is linked to a local folder, also save directly into <folderPath>/docs/
+      if (proj?.folderPath && window.electronAPI.io.saveToProjectDocs) {
+        window.electronAPI.io
+          .saveToProjectDocs(proj.folderPath, newPrompt.title, newPrompt.content)
+          .catch(() => {})
+      }
     }
 
     return newPrompt
@@ -71,11 +78,22 @@ export const usePromptStore = create<PromptState>((set, get) => ({
     set({ prompts: updatedPrompts })
 
     // Auto-save markdown file in background
-    if (savedPrompt && window.electronAPI?.io?.savePromptMarkdown) {
+    if (savedPrompt && window.electronAPI?.io) {
       const projects = useProjectStore.getState().projects
       const proj = projects.find((p) => p.id === (savedPrompt as Prompt).projectId)
       const projName = proj ? proj.name : 'General'
       window.electronAPI.io.savePromptMarkdown(savedPrompt, projName).catch(() => {})
+
+      // If project is linked to a local folder, also save directly into <folderPath>/docs/
+      if (proj?.folderPath && window.electronAPI.io.saveToProjectDocs) {
+        window.electronAPI.io
+          .saveToProjectDocs(
+            proj.folderPath,
+            (savedPrompt as Prompt).title,
+            (savedPrompt as Prompt).content
+          )
+          .catch(() => {})
+      }
     }
   },
 

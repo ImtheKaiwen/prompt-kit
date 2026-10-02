@@ -79,8 +79,14 @@ const electronAPI = {
       ipcRenderer.invoke('io:showPromptInFolder', filePath),
     saveCombinedMarkdown: (title: string, content: string, projectName?: string) =>
       ipcRenderer.invoke('io:saveCombinedMarkdown', title, content, projectName),
-    readTextFile: (filePath: string) =>
-      ipcRenderer.invoke('io:readTextFile', filePath),
+    selectProjectFolder: () =>
+      ipcRenderer.invoke('io:selectProjectFolder'),
+    scanProjectFolderMarkdown: (folderPath: string) =>
+      ipcRenderer.invoke('io:scanProjectFolderMarkdown', folderPath),
+    moveProjectMarkdownToDocs: (folderPath: string) =>
+      ipcRenderer.invoke('io:moveProjectMarkdownToDocs', folderPath),
+    saveToProjectDocs: (folderPath: string, fileName: string, content: string) =>
+      ipcRenderer.invoke('io:saveToProjectDocs', folderPath, fileName, content),
     startDrag: (filePath: string) =>
       ipcRenderer.send('io:startDrag', filePath),
   },

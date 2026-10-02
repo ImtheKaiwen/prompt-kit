@@ -316,6 +316,157 @@ ${prompt.content || ''}
       return { success: false, error: String(err) }
     }
   }
+
+  public async selectProjectFolder(): Promise<{
+    canceled: boolean
+    folderPath?: string
+    folderName?: string
+  }> {
+    const win = getMainWindow()
+    const result = await dialog.showOpenDialog(win as BrowserWindow, {
+      title: 'Proje Klasörünü Seçin',
+      properties: ['openDirectory'],
+    })
+
+    if (result.canceled || result.filePaths.length === 0) {
+      return { canceled: true }
+    }
+
+    const folderPath = result.filePaths[0]
+    const folderName = path.basename(folderPath)
+    return { canceled: false, folderPath, folderName }
+  }
+
+  public async scanProjectFolderMarkdown(folderPath: string): Promise<{
+    success: boolean
+    files: Array<{ relativePath: string; absolutePath: string; fileName: string; content: string }>
+    error?: string
+  }> {
+    try {
+      const IGNORED_DIRS = new Set([
+        'node_modules',
+        '.git',
+        '.next',
+        'dist',
+        'build',
+        'release',
+        'out',
+        '.vscode',
+        '.idea',
+        '.gemini',
+        'vendor',
+        '__pycache__',
+        '.turbo',
+      ])
+
+      const foundFiles: Array<{
+        relativePath: string
+        absolutePath: string
+        fileName: string
+        content: string
+      }> = []
+
+      const scanDir = async (currentDir: string) => {
+        const entries = await fs.readdir(currentDir, { withFileTypes: true })
+        for (const entry of entries) {
+          if (entry.isDirectory()) {
+            if (!IGNORED_DIRS.has(entry.name)) {
+              await scanDir(path.join(currentDir, entry.name))
+            }
+          } else if (entry.isFile()) {
+            const ext = path.extname(entry.name).toLowerCase()
+            if (ext === '.md' || ext === '.markdown') {
+              const absPath = path.join(currentDir, entry.name)
+              try {
+                const content = await fs.readFile(absPath, 'utf-8')
+                foundFiles.push({
+                  relativePath: path.relative(folderPath, absPath),
+                  absolutePath: absPath,
+                  fileName: entry.name,
+                  content,
+                })
+              } catch {}
+            }
+          }
+        }
+      }
+
+      await scanDir(folderPath)
+      return { success: true, files: foundFiles }
+    } catch (err) {
+      return { success: false, files: [], error: String(err) }
+    }
+  }
+
+  public async moveProjectMarkdownToDocs(folderPath: string): Promise<{
+    success: boolean
+    movedCount: number
+    docsPath: string
+    error?: string
+  }> {
+    try {
+      const docsDir = path.join(folderPath, 'docs')
+      await fs.mkdir(docsDir, { recursive: true })
+
+      const scanRes = await this.scanProjectFolderMarkdown(folderPath)
+      if (!scanRes.success) return { success: false, movedCount: 0, docsPath: docsDir, error: scanRes.error }
+
+      let movedCount = 0
+      for (const file of scanRes.files) {
+        // Skip if already in docs
+        const parentDir = path.dirname(file.absolutePath)
+        if (path.resolve(parentDir) === path.resolve(docsDir)) {
+          continue
+        }
+
+        let targetName = file.fileName
+        let targetPath = path.join(docsDir, targetName)
+
+        // Avoid overwriting if file already exists in docs
+        if (fsSync.existsSync(targetPath)) {
+          const base = path.basename(targetName, path.extname(targetName))
+          const ext = path.extname(targetName)
+          const relPrefix = path.dirname(file.relativePath).replace(/[^a-zA-Z0-9_-]/g, '_')
+          targetName = `${base}_${relPrefix || 'sub'}${ext}`
+          targetPath = path.join(docsDir, targetName)
+        }
+
+        try {
+          await fs.rename(file.absolutePath, targetPath)
+          movedCount++
+        } catch {
+          // Fallback to copy and unlink
+          try {
+            await fs.copyFile(file.absolutePath, targetPath)
+            await fs.unlink(file.absolutePath)
+            movedCount++
+          } catch {}
+        }
+      }
+
+      return { success: true, movedCount, docsPath: docsDir }
+    } catch (err) {
+      return { success: false, movedCount: 0, docsPath: path.join(folderPath, 'docs'), error: String(err) }
+    }
+  }
+
+  public async saveToProjectDocs(
+    folderPath: string,
+    fileName: string,
+    content: string
+  ): Promise<{ success: boolean; filePath?: string; error?: string }> {
+    try {
+      const docsDir = path.join(folderPath, 'docs')
+      await fs.mkdir(docsDir, { recursive: true })
+
+      const safeName = (fileName || 'untitled').trim().replace(/[/\\?%*:|"<>]/g, '_')
+      const targetPath = path.join(docsDir, safeName.endsWith('.md') ? safeName : `${safeName}.md`)
+      await fs.writeFile(targetPath, content, 'utf-8')
+      return { success: true, filePath: targetPath }
+    } catch (err) {
+      return { success: false, error: String(err) }
+    }
+  }
 }
 
 export const ioService = new IOService()

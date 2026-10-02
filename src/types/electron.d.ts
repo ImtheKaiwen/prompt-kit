@@ -66,6 +66,23 @@ export interface ElectronIOAPI {
     projectName?: string
   ): Promise<{ success: boolean; filePath?: string; error?: string }>
   readTextFile(filePath: string): Promise<{ success: boolean; content?: string; error?: string }>
+  selectProjectFolder(): Promise<{ canceled: boolean; folderPath?: string; folderName?: string }>
+  scanProjectFolderMarkdown(folderPath: string): Promise<{
+    success: boolean
+    files: Array<{ relativePath: string; absolutePath: string; fileName: string; content: string }>
+    error?: string
+  }>
+  moveProjectMarkdownToDocs(folderPath: string): Promise<{
+    success: boolean
+    movedCount: number
+    docsPath: string
+    error?: string
+  }>
+  saveToProjectDocs(
+    folderPath: string,
+    fileName: string,
+    content: string
+  ): Promise<{ success: boolean; filePath?: string; error?: string }>
   startDrag(filePath: string): void
 }
 
